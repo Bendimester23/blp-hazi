@@ -17,7 +17,7 @@ bool renderer_is_running() {
 }
 
 
-void render_world() {
+void render_world(const world_t* wrld) {
 
 }
 
@@ -27,5 +27,17 @@ void render_hud() {
 
 void render_cleanup() {
     close(fbfd);
+}
+
+float render_get_frametime() {
+    return 1.0f;
+}
+
+void render_begin(uint32_t clearColor) {
+
+}
+
+void render_end_frame() {
+
 }
 

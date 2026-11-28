@@ -16,21 +16,10 @@ int main(int argc, char** argv) {
     CHECK_ERROR_FATAL(err, "Failed to init renderer")
 
     err = app_init();
+    CHECK_ERROR_FATAL(err, "Failed to init app")
 
     while (renderer_is_running()) {
-        app_update(GetFrameTime());
-
-#ifdef PLATFORM_PC
-        ClearBackground(WHITE);
-        BeginDrawing();
-#endif
-
-        render_world();
-        render_hud();
-#ifdef PLATFORM_PC
-        EndDrawing();
-#endif
-
+        app_update(render_get_frametime());
     }
 
     render_cleanup();

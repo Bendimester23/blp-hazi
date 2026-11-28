@@ -6,6 +6,28 @@
 #define BLP_HAZI_RENDER_H
 
 #include "error.h"
+#include <stdint.h>
+
+typedef enum {
+    AIR = 0,
+    REDBRICK,
+    WOOD,
+    PURPLE_STONE,
+    MOSSY,
+    GREY_STONE,
+    EAGLE,
+    COLOR_STONE,
+    BLUE_STONE,
+    UNKNOWN
+} block_t;
+
+typedef struct {
+    block_t* walls;
+    uint8_t world_width;
+    uint8_t world_height;
+} world_t;
+
+block_t world_get_block_at(const world_t* wrld, int x, int y);
 
 ///Initialises the selected backend
 err_t init_renderer();
@@ -15,10 +37,16 @@ err_t init_renderer();
 /// @returns true if the backend can continue running
 bool renderer_is_running();
 
-void render_world();
+void render_world(const world_t* wrld);
 
 void render_hud();
 
 void render_cleanup();
+
+float render_get_frametime();
+
+void render_begin(uint32_t clearColor);
+
+void render_end_frame();
 
 #endif //BLP_HAZI_RENDER_H
