@@ -39,7 +39,7 @@ err_t init_renderer();
 /// @returns true if the backend can continue running
 bool renderer_is_running();
 
-void render_world(const world_t* wrld, float deltaPos, float rotation);
+void render_world(const world_t* wrld, Vector3 player_pos, Vector3 player_forward);
 
 void render_hud();
 

@@ -55,10 +55,9 @@ bool renderer_is_running() {
     return !WindowShouldClose();
 }
 
-void render_world(const world_t* wrld, float deltaPos, float rotation) {
-    const Vector3 forward = Vector3RotateByAxisAngle((Vector3){.x = 1, .y = 0, .z = 0}, playerCam.up, rotation);
-    playerCam.position = Vector3Add(playerCam.position, Vector3Scale(forward, deltaPos));
-    playerCam.target = Vector3Add(playerCam.position,forward);
+void render_world(const world_t* wrld, const Vector3 player_pos, const Vector3 player_forward) {
+    playerCam.position = player_pos;
+    playerCam.target = Vector3Add(playerCam.position,player_forward);
 
     BeginMode3D(playerCam);
     //Draw floor

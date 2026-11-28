@@ -7,6 +7,12 @@
 #include "engine/render.h"
 #include "constants.h"
 
+#ifdef PLATFORM_PI
+#define RAYMATH_IMPLEMENTATION
+#include <raymath.h>
+#undef RAYMATH_IMPLEMENTATION
+#endif
+
 int main(int argc, char** argv) {
     //A 4 ugye egy random szám
     openlog(BLP_LOG_IDENT, LOG_PERROR | LOG_PID, LOG_LOCAL4);
