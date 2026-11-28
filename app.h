@@ -11,4 +11,6 @@ err_t app_init();
 
 void app_update(float delta);
 
+void app_cleanup();
+
 #endif //BLP_HAZI_APP_H

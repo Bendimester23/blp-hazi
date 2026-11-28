@@ -23,6 +23,7 @@ int main(int argc, char** argv) {
     }
 
     render_cleanup();
+    app_cleanup();
     closelog();
     return 0;
 }

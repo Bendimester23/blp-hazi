@@ -8,7 +8,8 @@
 #include "error.h"
 #include <stdint.h>
 
-typedef enum {
+//Spórolunk mert drága a RAM
+typedef enum : uint8_t {
     AIR = 0,
     REDBRICK,
     WOOD,
@@ -23,6 +24,7 @@ typedef enum {
 
 typedef struct {
     block_t* walls;
+    char* level_name; // mentsük el mert miért ne
     uint8_t world_width;
     uint8_t world_height;
 } world_t;
@@ -37,7 +39,7 @@ err_t init_renderer();
 /// @returns true if the backend can continue running
 bool renderer_is_running();
 
-void render_world(const world_t* wrld);
+void render_world(const world_t* wrld, float deltaPos, float rotation);
 
 void render_hud();
 
