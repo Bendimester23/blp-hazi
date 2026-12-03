@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <limits.h>
 #include <raylib.h>
+#define RAYMATH_IMPLEMENTATION
 #include <raymath.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -94,7 +95,7 @@ static void load_level() {
                         syslog(LOG_ERROR, "Invalid world width");
                     }
                 } else CurrentWorld.world_height = value;
-            } else if (strncmp(pa_name, "px", 1) == 0) {
+            } else if (strncmp(pa_name, "px", 2) == 0) {
                 float value = strtof(pa_value, nullptr);
                 if (value == HUGE_VAL || value == HUGE_VALF || value == HUGE_VALL) {
                     if (errno == ERANGE) {
@@ -102,7 +103,7 @@ static void load_level() {
                         syslog(LOG_ERROR, "Invalid world width");
                     }
                 } else pos.x = value;
-            } else if (strncmp(pa_name, "py", 1) == 0) {
+            } else if (strncmp(pa_name, "py", 2) == 0) {
                 float value = strtof(pa_value, nullptr);
                 if (value == HUGE_VAL || value == HUGE_VALF || value == HUGE_VALL) {
                     if (errno == ERANGE) {
@@ -135,27 +136,41 @@ static void load_level() {
 
 err_t app_init() {
     CurrentWorld.walls = nullptr;
-    pos = (Vector3) {.x = 2, .y = 0.5f, .z = 2};
+    pos = (Vector3) {.x = 2, .y = 0.5f, .z = 8};
     fwd = (Vector3) {.x = 1, .y = 0, .z = 0};
     load_level();
     return ERR_OK;
 }
 
+static float accu_delta = 0.0f;
+static int frames = 0;
+static int mult = 1;
+
 void app_update(const float delta) {
-    if (IsKeyDown(KEY_A)) {
+    accu_delta += delta;
+    frames++;
+    if (accu_delta > 1) {
+        printf("FPS: %d\n", frames);
+        accu_delta = 0;
+        frames = 0;
+        //mult = -mult;
+    }
+    fwd = Vector3RotateByAxisAngle(fwd, up, delta/2.0f);
+
+    /*if (IsKeyDown(KEY_A)) {
         fwd = Vector3RotateByAxisAngle(fwd, up, delta*2.0f);
     }
     if (IsKeyDown(KEY_D)) {
         fwd = Vector3RotateByAxisAngle(fwd, up, -delta*2.0f);
     }
-
-    if (IsKeyDown(KEY_W)) {
-        const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, delta*4));
-        const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*4 + 0.2f));
+*/
+    if (mult > 0) { //előre
+        const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, delta*3));
+        const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*3 + 0.2f));
         if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
         if (world_get_block_at(&CurrentWorld, (int)pos.x, (int)checkPos.z) == AIR) pos.z = newPos.z;
     }
-    if (IsKeyDown(KEY_S)) {
+    if (mult < 0) { // hátra
         const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4));
         const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4 - 0.2f));
         if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
