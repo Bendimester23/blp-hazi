@@ -15,7 +15,7 @@ if (TARGET_PLATFORM STREQUAL "PC")
     target_compile_definitions(blp_hazi PRIVATE PLATFORM_PC)
 
     target_sources(render_backend PRIVATE engine/render_raylib.c)
-    target_sources(blp_hazi PRIVATE engine/input_raylib.c)
+    target_sources(blp_hazi PRIVATE engine/input_serial.c)
     target_link_libraries(render_backend raylib m)
 elseif(TARGET_PLATFORM STREQUAL "PI")
     message(STATUS "Target platform set to PI(fbdev renderer, serial input)")

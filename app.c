@@ -143,6 +143,7 @@ err_t app_init() {
 }
 
 void app_update(const float delta) {
+    // ezt majd valami szimpla keymap mask valtozoval jobb lenne, foleg ha parhuzamosan fut
     static input_t input[INPUT_MAX_KEYS] = {INPUT_NONE};
     err_t err = input_get(input);
     CHECK_ERROR_FATAL(err, "Failed to get input");
