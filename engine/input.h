@@ -8,7 +8,7 @@
 #include "raylib.h"
 #include "stdint.h"
 
-#define INPUT_MAX_KEYS (4)
+// #define INPUT_MAX_KEYS (4)
 #define BAUD_RATE (9600)
 #define MESSAGE_LENGTH (8)
 #define PORT_NAME "/tmp/ttyV0"
@@ -16,12 +16,13 @@
 #define PACKET_SIZE (6)
 #define CMD_KEYCHANGE (0x01)
 
+// az értékek megegyeznek a mikrokontroller által küldött kódokkal
 typedef enum {
-    INPUT_NONE,
-    INPUT_LEFT,
-    INPUT_RIGHT,
-    INPUT_UP,
-    INPUT_DOWN
+    INPUT_NONE = 0,
+    INPUT_UP = 1,
+    INPUT_DOWN = 2,
+    INPUT_LEFT = 3,
+    INPUT_RIGHT = 4
 } input_t;
 
 // ezt lehet, hogy semmire nem fogom használni, és csak benne felejtem a kódban
@@ -46,8 +47,9 @@ typedef enum: uint8_t {
 
 err_t input_init();
 
-err_t input_get(input_t *input);
-
 err_t input_close();
+
+bool input_is_down(input_t input);
+
 
 #endif //BLP_HAZI_INPUT_H

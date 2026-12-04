@@ -143,49 +143,24 @@ err_t app_init() {
 }
 
 void app_update(const float delta) {
-    // ezt majd valami szimpla keymap mask valtozoval jobb lenne, foleg ha parhuzamosan fut
-    static input_t input[INPUT_MAX_KEYS] = {INPUT_NONE};
-    err_t err = input_get(input);
-    CHECK_ERROR_FATAL(err, "Failed to get input");
-
-    for (size_t i = 0; i < INPUT_MAX_KEYS; i++) {
-        switch (input[i]) {
-            case INPUT_UP: {
-                const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, delta*4));
-                const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*4 + 0.2f));
-                if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
-                if (world_get_block_at(&CurrentWorld, (int)pos.x, (int)checkPos.z) == AIR) pos.z = newPos.z;
-                break;
-            } case INPUT_LEFT: {
-                fwd = Vector3RotateByAxisAngle(fwd, up, delta*2.0f);
-                break;
-            } case INPUT_DOWN: {
-                const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4));
-                const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4 - 0.2f));
-                if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
-                if (world_get_block_at(&CurrentWorld, (int)pos.x, (int)checkPos.z) == AIR) pos.z = newPos.z;
-                break;
-            } case INPUT_RIGHT: {
-                fwd = Vector3RotateByAxisAngle(fwd, up, -delta*2.0f);
-                break;
-            }
-            default:
-        }
+    if (input_is_down(INPUT_UP)) {
+        const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, delta*4));
+        const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*4 + 0.2f));
+        if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
+        if (world_get_block_at(&CurrentWorld, (int)pos.x, (int)checkPos.z) == AIR) pos.z = newPos.z;
     }
-
-   /* if (IsKeyDown(KEY_A)) {
-
+    if (input_is_down(INPUT_DOWN)) {
+        const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4));
+        const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4 - 0.2f));
+        if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
+        if (world_get_block_at(&CurrentWorld, (int)pos.x, (int)checkPos.z) == AIR) pos.z = newPos.z;
     }
-    if (IsKeyDown(KEY_D)) {
-
+    if (input_is_down(INPUT_LEFT)) {
+        fwd = Vector3RotateByAxisAngle(fwd, up, delta*2.0f);
     }
-
-    if (IsKeyDown(KEY_W)) {
-
+    if (input_is_down(INPUT_RIGHT)) {
+        fwd = Vector3RotateByAxisAngle(fwd, up, -delta*2.0f);
     }
-    if (IsKeyDown(KEY_S)) {
-
-    }*/
 
     render_begin(0xffffffff);
     render_world(&CurrentWorld, pos, fwd);
