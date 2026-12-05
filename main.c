@@ -6,6 +6,7 @@
 #include "app.h"
 #include "engine/render.h"
 #include "constants.h"
+#include "engine/input.h"
 
 #ifdef PLATFORM_PI
 #define RAYMATH_IMPLEMENTATION
@@ -24,6 +25,9 @@ int main(int argc, char** argv) {
     err = app_init();
     CHECK_ERROR_FATAL(err, "Failed to init app")
 
+    err = input_init();
+    CHECK_ERROR_FATAL(err, "Failed to init input")
+
     while (renderer_is_running()) {
         app_update(render_get_frametime());
     }
@@ -31,5 +35,6 @@ int main(int argc, char** argv) {
     render_cleanup();
     app_cleanup();
     closelog();
+    input_close();
     return 0;
 }

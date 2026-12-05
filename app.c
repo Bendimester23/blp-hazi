@@ -14,6 +14,7 @@
 #include <sys/syslog.h>
 
 #include "engine/render.h"
+#include "engine/input.h"
 
 static world_t CurrentWorld = {0};
 
@@ -77,7 +78,7 @@ static void load_level() {
                                                                // az egyenlőség jel utáni szóközt olvassa be egyedül
             //Ez itt nem lesz túl szép
             if (strncmp(pa_name, "name", 4) == 0) {
-                CurrentWorld.level_name = pa_value;
+                CurrentWorld.level_name = pa_value; // Lehet, nem előnyös stackre mutató pointert értékül adni
             } else if (strncmp(pa_name, "w", 1) == 0) {
                 //Én megmondtam
                 long int value = strtol(pa_value, nullptr, 10);
@@ -147,34 +148,23 @@ static int frames = 0;
 static int mult = 1;
 
 void app_update(const float delta) {
-    accu_delta += delta;
-    frames++;
-    if (accu_delta > 1) {
-        printf("FPS: %d\n", frames);
-        accu_delta = 0;
-        frames = 0;
-        //mult = -mult;
-    }
-    fwd = Vector3RotateByAxisAngle(fwd, up, delta/2.0f);
-
-    /*if (IsKeyDown(KEY_A)) {
-        fwd = Vector3RotateByAxisAngle(fwd, up, delta*2.0f);
-    }
-    if (IsKeyDown(KEY_D)) {
-        fwd = Vector3RotateByAxisAngle(fwd, up, -delta*2.0f);
-    }
-*/
-    if (mult > 0) { //előre
-        const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, delta*3));
-        const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*3 + 0.2f));
+    if (input_is_down(INPUT_UP)) {
+        const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, delta*4));
+        const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*4 + 0.2f));
         if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
         if (world_get_block_at(&CurrentWorld, (int)pos.x, (int)checkPos.z) == AIR) pos.z = newPos.z;
     }
-    if (mult < 0) { // hátra
+    if (input_is_down(INPUT_DOWN)) {
         const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4));
         const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4 - 0.2f));
         if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
         if (world_get_block_at(&CurrentWorld, (int)pos.x, (int)checkPos.z) == AIR) pos.z = newPos.z;
+    }
+    if (input_is_down(INPUT_LEFT)) {
+        fwd = Vector3RotateByAxisAngle(fwd, up, delta*2.0f);
+    }
+    if (input_is_down(INPUT_RIGHT)) {
+        fwd = Vector3RotateByAxisAngle(fwd, up, -delta*2.0f);
     }
 
     render_begin(0xffffffff);
