@@ -140,7 +140,6 @@ err_t input_init() {
     term.c_ispeed = BAUD_RATE;
     term.c_ospeed = BAUD_RATE;
 
-
     term.c_cflag |= (CLOCAL | CREAD);
     term.c_cflag &= ~(CSTOPB | CRTSCTS);
     term.c_cc[VMIN] = 0;
@@ -154,7 +153,7 @@ err_t input_init() {
     };
 
     running = true;
-    if (pthread_create(&serial_thread, NULL, &serial_worker, NULL) != 0) {
+    if (pthread_create(&serial_thread, nullptr, &serial_worker, nullptr) != 0) {
         close(fd);
         fd = -1;
         return ERR_OTHER;

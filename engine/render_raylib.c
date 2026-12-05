@@ -4,11 +4,13 @@
 #include <raylib.h>
 #include <rlgl.h>
 #include <raymath.h>
+#include <stdio.h>
 
 #include "render.h"
+#include "../constants.h"
 
 static Camera3D playerCam = {0};
-static Texture testTexture;
+static Texture blockAtlasTexture, barrelTexture;
 
 //Block atlas is 4x2
 #define BLOCK_UV_SIZE_X (0.25f)
@@ -23,7 +25,8 @@ err_t init_renderer() {
     playerCam.target = (Vector3) {.x = 3, .y = 0.5f, .z = 4};
     playerCam.up = (Vector3) {.x = 0, .y = 1, .z = 0};
 
-    testTexture = LoadTexture("assets/block-atlas.png");
+    blockAtlasTexture = LoadTexture("assets/block-atlas.png");
+    barrelTexture = LoadTexture("assets/barrel.png");
 
     return ERR_OK;
 }
@@ -55,9 +58,9 @@ bool renderer_is_running() {
     return !WindowShouldClose();
 }
 
-void render_world(const world_t* wrld, const Vector3 player_pos, const Vector3 player_forward) {
-    playerCam.position = player_pos;
-    playerCam.target = Vector3Add(playerCam.position,player_forward);
+void render_world(const world_t* wrld, const player_t* plyr) {
+    playerCam.position = plyr->pos;
+    playerCam.target = Vector3Add(playerCam.position, plyr->forward);
 
     BeginMode3D(playerCam);
     //Draw floor
@@ -79,7 +82,7 @@ void render_world(const world_t* wrld, const Vector3 player_pos, const Vector3 p
     rlEnd();
 
     rlBegin(RL_QUADS);
-    rlSetTexture(testTexture.id);
+    rlSetTexture(blockAtlasTexture.id);
     rlColor4ub(255, 255, 255, 255);
     for (int x = 0; x < wrld->world_width; ++x) {
         for (int y = 0; y < wrld->world_height; ++y) {
@@ -87,7 +90,7 @@ void render_world(const world_t* wrld, const Vector3 player_pos, const Vector3 p
 
             if (b != AIR) {
                 //ez itt egy kicsikét bonyollúlt lesz
-                Vector2 uv = get_block_uv(b);
+                const Vector2 uv = get_block_uv(b);
                 if (world_get_block_at(wrld, x-1, y) == AIR) {
                     rlNormal3f(-1.0f, 0.0f, 0.0f);
 
@@ -140,11 +143,31 @@ void render_world(const world_t* wrld, const Vector3 player_pos, const Vector3 p
         }
     }
     rlEnd();
+
+    DrawBillboard(playerCam, barrelTexture, (Vector3) {.x = wrld->barrel_pos.x, .y = 0.5f, .z = wrld->barrel_pos.y}, 1.0f, WHITE);
     EndMode3D();
 }
 
-void render_hud() {
+void render_hud(const world_t* wrld, const player_t* plyr, const int fps) {
     DrawFPS(5, 5);
+    static char buf[32];
+
+    //Alsó csík
+    DrawRectangle(0, GAME_HEIGHT - 50, GAME_WIDTH, 50, DARKBROWN);
+
+    //HP csík és szöveg
+    snprintf(buf, 31, "HP:   %d/100", plyr->health);
+    DrawText(buf, 5, GAME_HEIGHT - 46, 20, WHITE);
+    DrawRectangle(5, GAME_HEIGHT - 25, plyr->health << 1, 20, RED);
+    DrawRectangleLines(3, GAME_HEIGHT - 27, 204, 24, BLACK);
+    DrawRectangleLines(4, GAME_HEIGHT - 26, 202, 22, BLACK);
+
+    //Ammo
+    snprintf(buf, 31, "Ammo:   %d/40", plyr->ammo);
+    DrawText(buf, GAME_WIDTH - 5 - MeasureText(buf, 20), GAME_HEIGHT - 46, 20, WHITE);
+    DrawRectangle(GAME_WIDTH - 5 - plyr->ammo * 5, GAME_HEIGHT - 25, plyr->ammo * 5, 20, DARKGRAY);
+    DrawRectangleLines(GAME_WIDTH - 206, GAME_HEIGHT - 26, 202, 22, BLACK);
+    DrawRectangleLines(GAME_WIDTH - 207, GAME_HEIGHT - 27, 204, 24, BLACK);
 }
 
 void render_cleanup() {
