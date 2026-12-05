@@ -7,7 +7,6 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
-#include <linux/limits.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <poll.h>
@@ -16,6 +15,52 @@ static int fd = -1;
 static pthread_t serial_thread;
 static atomic_bool running = false;
 static atomic_uint keymask = 0;
+
+
+typedef enum: uint8_t {
+    HW_KEY_UNKNOWN = 0,
+    HW_KEY_UP,
+    HW_KEY_DOWN,
+    HW_KEY_LEFT,
+    HW_KEY_RIGHT,
+    HW_KEY_B,
+    HW_KEY_A
+  } hw_key_t;
+
+//Align to 1 byte(no padding)
+#pragma pack(push, 1)
+
+typedef union {
+    struct {
+        uint8_t magic;
+        uint8_t id;
+
+        union {
+            struct {
+                key_event_type_t type;
+                hw_key_t key;
+                uint8_t intensity;
+            } key_event;
+
+            struct {
+                uint8_t version;
+                uint8_t num_buttons;
+                uint8_t flags;
+            } info;
+
+            uint8_t raw_data[3];
+        };
+
+        int8_t crc;
+    };
+    uint8_t raw[6];
+} outbound_packet_t;
+
+#pragma pack(pop)
+
+static int8_t calculate_packet_checksum(outbound_packet_t pck) {
+    return ((int8_t)0x7f) - pck.id - pck.raw_data[0] - pck.raw_data[1] - pck.raw_data[2];
+}
 
 static void* serial_worker(void* arg) {
     (void)arg;
@@ -45,6 +90,10 @@ static void* serial_worker(void* arg) {
             }
 
             while (len >= PACKET_SIZE) {
+                outbound_packet_t pck = {0};
+                for (size_t i = 0; i < PACKET_SIZE; i++) {
+                    pck.raw[i] = buf[i];
+                }
                 uint8_t sum = 0;
                 for (size_t i = 0; i < PACKET_SIZE; i++) {
                     sum += buf[i];
@@ -52,14 +101,13 @@ static void* serial_worker(void* arg) {
 
                 //TODO checksum ellenőrzés
                 if (1) {
-                    uint8_t key = buf[2];
-                    switch ((key_event_type_t)buf[1]) {
+                    switch (pck.key_event.type) {
                     case KE_DOWN: {
-                        keymask |= (1u << key);
+                        keymask |= (1u << pck.key_event.key);
                         break;
                     }
                     case KE_UP: {
-                        keymask &= ~(1u << key);
+                        keymask &= ~(1u << pck.key_event.key);
                         break;
                     }
                     default:
