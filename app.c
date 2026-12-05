@@ -17,9 +17,8 @@
 #include "engine/input.h"
 
 static world_t CurrentWorld = {0};
+static player_t CurrentPlayer = {0};
 
-//A pos az aktuális pozíció, a fwd meg az előre vektor
-static Vector3 pos, fwd = {0};
 const static Vector3 up = {.x = 0, .y = 1, .z = 0};
 
 typedef enum {
@@ -78,7 +77,11 @@ static void load_level() {
                                                                // az egyenlőség jel utáni szóközt olvassa be egyedül
             //Ez itt nem lesz túl szép
             if (strncmp(pa_name, "name", 4) == 0) {
-                CurrentWorld.level_name = pa_value; // Lehet, nem előnyös stackre mutató pointert értékül adni
+                //Kérlek ne adj meg sokmillió karakter hosszú nevet.
+                CurrentWorld.level_name = malloc(strlen(pa_value)+1);
+                if (CurrentWorld.level_name != nullptr) {
+                    strcpy(CurrentWorld.level_name, pa_value);
+                }
             } else if (strncmp(pa_name, "w", 1) == 0) {
                 //Én megmondtam
                 long int value = strtol(pa_value, nullptr, 10);
@@ -100,18 +103,18 @@ static void load_level() {
                 float value = strtof(pa_value, nullptr);
                 if (value == HUGE_VAL || value == HUGE_VALF || value == HUGE_VALL) {
                     if (errno == ERANGE) {
-                        pos.x = 0;
+                        CurrentPlayer.pos.x = 0;
                         syslog(LOG_ERROR, "Invalid world width");
                     }
-                } else pos.x = value;
+                } else CurrentPlayer.pos.x = value;
             } else if (strncmp(pa_name, "py", 2) == 0) {
                 float value = strtof(pa_value, nullptr);
                 if (value == HUGE_VAL || value == HUGE_VALF || value == HUGE_VALL) {
                     if (errno == ERANGE) {
-                        pos.z = 0;
+                        CurrentPlayer.pos.z = 0;
                         syslog(LOG_ERROR, "Invalid world width");
                     }
-                } else pos.z = value;
+                } else CurrentPlayer.pos.z = value;
             }
         }
         if (p_step == WALLS) {
@@ -137,39 +140,62 @@ static void load_level() {
 
 err_t app_init() {
     CurrentWorld.walls = nullptr;
-    pos = (Vector3) {.x = 2, .y = 0.5f, .z = 8};
-    fwd = (Vector3) {.x = 1, .y = 0, .z = 0};
+    CurrentWorld.barrel_pos = (Vector2) {3.5f, 3.5f};
+
+    CurrentPlayer.pos = (Vector3) {.x = 2, .y = 0.5f, .z = 8};
+    CurrentPlayer.forward = (Vector3) {.x = 1, .y = 0, .z = 0};
+    CurrentPlayer.ammo = 10;
+    CurrentPlayer.health = 100;
     load_level();
     return ERR_OK;
 }
 
 static float accu_delta = 0.0f;
 static int frames = 0;
-static int mult = 1;
 
-void app_update(const float delta) {
+static void update_movement(const float delta) {
     if (input_is_down(INPUT_UP)) {
-        const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, delta*4));
-        const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*4 + 0.2f));
-        if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
-        if (world_get_block_at(&CurrentWorld, (int)pos.x, (int)checkPos.z) == AIR) pos.z = newPos.z;
+        const Vector3 newPos = Vector3Add(CurrentPlayer.pos, Vector3Scale(CurrentPlayer.forward, delta*4));
+        //Ez egy kicsit javít rajta gépen, de a másik fajta megjelenítessel a PI-on nincs rá szükség
+        // const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*4 + 0.2f));
+        if (world_get_block_at(&CurrentWorld, (int)newPos.x, (int)CurrentPlayer.pos.z) == AIR) CurrentPlayer.pos.x = newPos.x;
+        if (world_get_block_at(&CurrentWorld, (int)CurrentPlayer.pos.x, (int)newPos.z) == AIR) CurrentPlayer.pos.z = newPos.z;
     }
     if (input_is_down(INPUT_DOWN)) {
-        const Vector3 newPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4));
-        const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4 - 0.2f));
-        if (world_get_block_at(&CurrentWorld, (int)checkPos.x, (int)pos.z) == AIR) pos.x = newPos.x;
-        if (world_get_block_at(&CurrentWorld, (int)pos.x, (int)checkPos.z) == AIR) pos.z = newPos.z;
+        const Vector3 newPos = Vector3Add(CurrentPlayer.pos, Vector3Scale(CurrentPlayer.forward, -delta*4));
+        // const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4 - 0.2f));
+        if (world_get_block_at(&CurrentWorld, (int)newPos.x, (int)CurrentPlayer.pos.z) == AIR) CurrentPlayer.pos.x = newPos.x;
+        if (world_get_block_at(&CurrentWorld, (int)CurrentPlayer.pos.x, (int)newPos.z) == AIR) CurrentPlayer.pos.z = newPos.z;
     }
     if (input_is_down(INPUT_LEFT)) {
-        fwd = Vector3RotateByAxisAngle(fwd, up, delta*2.0f);
+        CurrentPlayer.forward = Vector3RotateByAxisAngle(CurrentPlayer.forward, up, delta*2.0f);
     }
     if (input_is_down(INPUT_RIGHT)) {
-        fwd = Vector3RotateByAxisAngle(fwd, up, -delta*2.0f);
+        CurrentPlayer.forward = Vector3RotateByAxisAngle(CurrentPlayer.forward, up, -delta*2.0f);
+    }
+}
+
+void app_update(const float delta) {
+    static int fps = 0;
+    accu_delta += delta;
+    frames++;
+    if (accu_delta > 1) {
+        printf("FPS: %d\n", frames);
+        fps = frames;
+        accu_delta = 0;
+        frames = 0;
+    }
+
+    update_movement(delta);
+
+    if (CheckCollisionPointCircle((Vector2) {.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z}, CurrentWorld.barrel_pos, 0.5f)) {
+        CurrentWorld.barrel_pos = (Vector2) {.x = -5000, .y = -5000}; //Eltűntetés
+        CurrentPlayer.ammo += 10;
     }
 
     render_begin(0xffffffff);
-    render_world(&CurrentWorld, pos, fwd);
-    render_hud();
+    render_world(&CurrentWorld, &CurrentPlayer);
+    render_hud(&CurrentWorld, &CurrentPlayer, 1/delta);
     render_end_frame();
 }
 
