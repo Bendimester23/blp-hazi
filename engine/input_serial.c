@@ -137,8 +137,9 @@ err_t input_init() {
         return ERR_OTHER;
     }
 
-    cfsetispeed(&term, BAUD_RATE);
-    cfsetospeed(&term, BAUD_RATE);
+    term.c_ispeed = BAUD_RATE;
+    term.c_ospeed = BAUD_RATE;
+
 
     term.c_cflag |= (CLOCAL | CREAD);
     term.c_cflag &= ~(CSTOPB | CRTSCTS);

@@ -13,4 +13,7 @@
 
 #define BLP_LOG_IDENT "BLP-HF"
 
+#define GAME_WIDTH 640
+#define GAME_HEIGHT 480
+
 #endif //BLP_HAZI_CONSTANTS_H

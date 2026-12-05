@@ -6,7 +6,10 @@
 #define BLP_HAZI_RENDER_H
 
 #include "error.h"
+#include <raymath.h>
 #include <stdint.h>
+
+#define NUM_BLOCK_TEXTURES 8
 
 //Spórolunk mert drága a RAM
 typedef enum : uint8_t {
@@ -21,6 +24,8 @@ typedef enum : uint8_t {
     BLUE_STONE,
     UNKNOWN
 } block_t;
+
+
 
 typedef struct {
     block_t* walls;

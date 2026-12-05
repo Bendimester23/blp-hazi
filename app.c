@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <limits.h>
 #include <raylib.h>
+#define RAYMATH_IMPLEMENTATION
 #include <raymath.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -95,7 +96,7 @@ static void load_level() {
                         syslog(LOG_ERROR, "Invalid world width");
                     }
                 } else CurrentWorld.world_height = value;
-            } else if (strncmp(pa_name, "px", 1) == 0) {
+            } else if (strncmp(pa_name, "px", 2) == 0) {
                 float value = strtof(pa_value, nullptr);
                 if (value == HUGE_VAL || value == HUGE_VALF || value == HUGE_VALL) {
                     if (errno == ERANGE) {
@@ -103,7 +104,7 @@ static void load_level() {
                         syslog(LOG_ERROR, "Invalid world width");
                     }
                 } else pos.x = value;
-            } else if (strncmp(pa_name, "py", 1) == 0) {
+            } else if (strncmp(pa_name, "py", 2) == 0) {
                 float value = strtof(pa_value, nullptr);
                 if (value == HUGE_VAL || value == HUGE_VALF || value == HUGE_VALL) {
                     if (errno == ERANGE) {
@@ -136,11 +137,15 @@ static void load_level() {
 
 err_t app_init() {
     CurrentWorld.walls = nullptr;
-    pos = (Vector3) {.x = 2, .y = 0.5f, .z = 2};
+    pos = (Vector3) {.x = 2, .y = 0.5f, .z = 8};
     fwd = (Vector3) {.x = 1, .y = 0, .z = 0};
     load_level();
     return ERR_OK;
 }
+
+static float accu_delta = 0.0f;
+static int frames = 0;
+static int mult = 1;
 
 void app_update(const float delta) {
     if (input_is_down(INPUT_UP)) {
