@@ -7,17 +7,25 @@
 #include <stdio.h>
 
 #include "render.h"
+#include "../main.h"
 #include "../constants.h"
 
 static Camera3D playerCam = {0};
 static Texture blockAtlasTexture, barrelTexture;
 
+extern struct config cfg;
+
 //Block atlas is 4x2
 #define BLOCK_UV_SIZE_X (0.25f)
 #define BLOCK_UV_SIZE_Y (0.5f)
 
+static int syslog_to_raylib_loglevel(int level);
+
 err_t init_renderer() {
+    SetTraceLogLevel(syslog_to_raylib_loglevel(cfg.loglevel));
     SetConfigFlags(FLAG_VSYNC_HINT);
+    // TODO: fps limit beállítsáa framebufferesnél is
+    SetTargetFPS(cfg.max_fps);
     InitWindow(640, 480, "BLP hf");
     playerCam.projection = CAMERA_PERSPECTIVE;
     playerCam.fovy = 70;
@@ -192,4 +200,21 @@ block_t world_get_block_at(const world_t* wrld, const int x, const int y) {
     if (x < 0 || y < 0) return UNKNOWN;
     if (x >= wrld->world_width || y >= wrld->world_height) return UNKNOWN;
     return wrld->walls[x*wrld->world_height+y];
+}
+
+static int syslog_to_raylib_loglevel(int level) {
+    static const int map[] = {
+        LOG_FATAL,    // 0: LOG_EMERG
+        LOG_FATAL,    // 1: LOG_ALERT
+        LOG_FATAL,    // 2: LOG_CRIT
+        LOG_ERROR,    // 3: LOG_ERR
+        LOG_WARNING,  // 4: LOG_WARNING
+        LOG_WARNING,  // 5: LOG_NOTICE
+        LOG_INFO,     // 6: LOG_INFO
+        LOG_DEBUG     // 7: LOG_DEBUG
+    };
+
+    if (level < 0) return LOG_NONE;
+    if (level > 7) return LOG_ALL;
+    return map[level];
 }

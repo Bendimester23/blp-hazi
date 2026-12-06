@@ -3,9 +3,11 @@
 #include <stdlib.h>
 #include <syslog.h>
 
+#include "main.h"
 #include "app.h"
 #include "engine/render.h"
 #include "constants.h"
+#include "opts.h"
 #include "engine/input.h"
 
 #ifdef PLATFORM_PI
@@ -14,12 +16,24 @@
 //#undef RAYMATH_IMPLEMENTATION
 #endif
 
-int main(int argc, char** argv) {
+struct config cfg = {
+    .device = "/dev/ttyACM0",
+    .max_fps = 60,
+    .loglevel = LOG_DEBUG
+};
+
+int main(int argc, char **argv) {
     //A 4 ugye egy random szám
     openlog(BLP_LOG_IDENT, LOG_PERROR | LOG_PID, LOG_LOCAL4);
-    syslog(LOG_INFO, "BLP HF starting.");
 
-    err_t err = init_renderer();
+    err_t err = getopts(argc, argv);
+    CHECK_ERROR_FATAL(err, "Failed to get opts")
+    setlogmask(LOG_UPTO(cfg.loglevel));
+
+    syslog(LOG_INFO, "BLP HF starting.");
+    syslog(LOG_INFO, "controller device: %s, fps limit: %d, log level: %u", cfg.device, cfg.max_fps, cfg.loglevel);
+
+    err = init_renderer();
     CHECK_ERROR_FATAL(err, "Failed to init renderer")
 
     err = app_init();
