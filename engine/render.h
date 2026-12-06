@@ -6,7 +6,10 @@
 #define BLP_HAZI_RENDER_H
 
 #include "error.h"
+#include <raymath.h>
 #include <stdint.h>
+
+#define NUM_BLOCK_TEXTURES 8
 
 //Spórolunk mert drága a RAM
 typedef enum : uint8_t {
@@ -27,7 +30,15 @@ typedef struct {
     char* level_name; // mentsük el mert miért ne
     uint8_t world_width;
     uint8_t world_height;
+    Vector2 barrel_pos; //kezdjük egy hordóval
 } world_t;
+
+typedef struct {
+    Vector3 pos;
+    Vector3 forward;
+    int ammo;
+    int health;
+} player_t;
 
 block_t world_get_block_at(const world_t* wrld, int x, int y);
 
@@ -39,9 +50,9 @@ err_t init_renderer();
 /// @returns true if the backend can continue running
 bool renderer_is_running();
 
-void render_world(const world_t* wrld, Vector3 player_pos, Vector3 player_forward);
+void render_world(const world_t* wrld, const player_t* plyr);
 
-void render_hud();
+void render_hud(const world_t* wrld, const player_t* plyr, int fps);
 
 void render_cleanup();
 

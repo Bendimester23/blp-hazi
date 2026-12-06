@@ -13,7 +13,7 @@
 #ifdef PLATFORM_PI
 #define RAYMATH_IMPLEMENTATION
 #include <raymath.h>
-#undef RAYMATH_IMPLEMENTATION
+//#undef RAYMATH_IMPLEMENTATION
 #endif
 
 struct config cfg = {

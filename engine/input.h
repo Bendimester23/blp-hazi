@@ -9,9 +9,9 @@
 #include "stdint.h"
 
 // #define INPUT_MAX_KEYS (4)
-#define BAUD_RATE (9600)
+#define BAUD_RATE (B9600)
 #define MESSAGE_LENGTH (8)
-#define PORT_NAME "/tmp/ttyV0"
+#define PORT_NAME "/dev/ttyAMA0"
 #define RX_BUF_SIZE (256)
 #define PACKET_SIZE (6)
 #define CMD_KEYCHANGE (0x01)
