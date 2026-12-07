@@ -22,7 +22,8 @@ typedef enum {
     INPUT_UP = 1,
     INPUT_DOWN = 2,
     INPUT_LEFT = 3,
-    INPUT_RIGHT = 4
+    INPUT_RIGHT = 4,
+    INPUT_SHOOT = 5
 } input_t;
 
 // ezt lehet, hogy semmire nem fogom használni, és csak benne felejtem a kódban
@@ -34,7 +35,8 @@ static struct {
     {.keyboard_key = KEY_A, .cmd = 0x03, .input = INPUT_LEFT},
     {.keyboard_key = KEY_D, .cmd = 0x04, .input = INPUT_RIGHT},
     {.keyboard_key = KEY_W, .cmd = 0x01, .input = INPUT_UP},
-    {.keyboard_key = KEY_S, .cmd = 0x02, .input = INPUT_DOWN}
+    {.keyboard_key = KEY_S, .cmd = 0x02, .input = INPUT_DOWN},
+    {.keyboard_key = KEY_J, .cmd = 0x05, .input = INPUT_SHOOT}
 };
 
 typedef enum: uint8_t {

@@ -190,6 +190,10 @@ void render_hud(const world_t* wrld, const player_t* plyr, const int fps) {
     DrawRectangle(GAME_WIDTH - 5 - plyr->ammo * 5, GAME_HEIGHT - 25, plyr->ammo * 5, 20, DARKGRAY);
     DrawRectangleLines(GAME_WIDTH - 206, GAME_HEIGHT - 26, 202, 22, BLACK);
     DrawRectangleLines(GAME_WIDTH - 207, GAME_HEIGHT - 27, 204, 24, BLACK);
+
+    //Célkereszt
+    DrawRectangle(GAME_WIDTH / 2 - 1, GAME_HEIGHT / 2 - 10, 2, 20, GREEN);
+    DrawRectangle(GAME_WIDTH / 2 - 10, GAME_HEIGHT / 2 - 1, 20, 2, GREEN);
 }
 
 void render_cleanup() {
