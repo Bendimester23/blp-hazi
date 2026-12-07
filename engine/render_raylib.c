@@ -12,6 +12,7 @@
 
 static Camera3D playerCam = {0};
 static Texture blockAtlasTexture, barrelTexture, drdoktorTexture;
+static Texture pistolTexture[4];
 
 extern config_t cfg;
 
@@ -37,30 +38,35 @@ err_t init_renderer() {
     barrelTexture = LoadTexture("assets/barrel.png");
     // elég random textúra, ezt találtam hirtelen
     drdoktorTexture = LoadTexture("assets/drdoktor.png");
+    pistolTexture[0] = LoadTexture("assets/pistol/pistol0.png");
+    pistolTexture[1] = LoadTexture("assets/pistol/pistol1.png");
+    pistolTexture[2] = LoadTexture("assets/pistol/pistol2.png");
+    pistolTexture[3] = LoadTexture("assets/pistol/pistol3.png");
+
 
     return ERR_OK;
 }
 
 static Vector2 get_block_uv(const block_t b) {
     switch (b) {
-    case REDBRICK:
-        return (Vector2){.x = 0 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
-    case WOOD:
-        return (Vector2){.x = 3 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
-    case PURPLE_STONE:
-        return (Vector2){.x = 2 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
-    case MOSSY:
-        return (Vector2){.x = 1 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
-    case GREY_STONE:
-        return (Vector2){.x = 3 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
-    case EAGLE:
-        return (Vector2){.x = 2 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
-    case COLOR_STONE:
-        return (Vector2){.x = 1 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
-    case BLUE_STONE:
-        return (Vector2){.x = 0 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
-    default:
-        return (Vector2){.x = 2 * BLOCK_UV_SIZE_X, .y = 0};
+        case REDBRICK:
+            return (Vector2){.x = 0 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
+        case WOOD:
+            return (Vector2){.x = 3 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
+        case PURPLE_STONE:
+            return (Vector2){.x = 2 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
+        case MOSSY:
+            return (Vector2){.x = 1 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
+        case GREY_STONE:
+            return (Vector2){.x = 3 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
+        case EAGLE:
+            return (Vector2){.x = 2 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
+        case COLOR_STONE:
+            return (Vector2){.x = 1 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
+        case BLUE_STONE:
+            return (Vector2){.x = 0 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
+        default:
+            return (Vector2){.x = 2 * BLOCK_UV_SIZE_X, .y = 0};
     }
 }
 
@@ -68,7 +74,7 @@ bool renderer_is_running() {
     return !WindowShouldClose();
 }
 
-void render_world(const world_t* wrld, const player_t* plyr) {
+void render_world(const world_t *wrld, const player_t *plyr) {
     playerCam.position = plyr->pos;
     playerCam.target = Vector3Add(playerCam.position, plyr->forward);
 
@@ -170,9 +176,29 @@ void render_world(const world_t* wrld, const player_t* plyr) {
     EndMode3D();
 }
 
-void render_hud(const world_t* wrld, const player_t* plyr, const int fps) {
+void render_hud(const world_t *wrld, const player_t *plyr, const int fps) {
     DrawFPS(5, 5);
     static char buf[32];
+
+    Vector2 weapon_pos = {
+        .x = 410,
+        .y = 200
+    };
+
+    int frame = 0;
+    if (plyr->shoot_cooldown > 0.0f) {
+        const float progress = 1.0f - (plyr->shoot_cooldown / SHOOT_COOLDOWN);
+        if (progress < 0.10f)
+            frame = 1;
+        else if (progress < 0.20f)
+            frame = 2;
+        else if (progress < 0.65f)
+            frame = 3;
+        else
+            frame = 0;
+    }
+
+    DrawTextureEx(pistolTexture[frame], weapon_pos, 0.0f, 2.0f, WHITE);
 
     //Alsó csík
     DrawRectangle(0, GAME_HEIGHT - 50, GAME_WIDTH, 50, DARKBROWN);
@@ -214,7 +240,7 @@ void render_end_frame() {
     EndDrawing();
 }
 
-block_t world_get_block_at(const world_t* wrld, const int x, const int y) {
+block_t world_get_block_at(const world_t *wrld, const int x, const int y) {
     if (x < 0 || y < 0) return UNKNOWN;
     if (x >= wrld->world_width || y >= wrld->world_height) return UNKNOWN;
     return wrld->walls[x * wrld->world_height + y];
