@@ -11,7 +11,7 @@
 #include "../constants.h"
 
 static Camera3D playerCam = {0};
-static Texture blockAtlasTexture, barrelTexture;
+static Texture blockAtlasTexture, barrelTexture, drdoktorTexture;
 
 extern struct config cfg;
 
@@ -29,36 +29,38 @@ err_t init_renderer() {
     InitWindow(640, 480, "BLP hf");
     playerCam.projection = CAMERA_PERSPECTIVE;
     playerCam.fovy = 70;
-    playerCam.position = (Vector3) {.x = 2, .y = 0.5f, .z = 2};
-    playerCam.target = (Vector3) {.x = 3, .y = 0.5f, .z = 4};
-    playerCam.up = (Vector3) {.x = 0, .y = 1, .z = 0};
+    playerCam.position = (Vector3){.x = 2, .y = 0.5f, .z = 2};
+    playerCam.target = (Vector3){.x = 3, .y = 0.5f, .z = 4};
+    playerCam.up = (Vector3){.x = 0, .y = 1, .z = 0};
 
     blockAtlasTexture = LoadTexture("assets/block-atlas.png");
     barrelTexture = LoadTexture("assets/barrel.png");
+    // elég random textúra, ezt találtam hirtelen
+    drdoktorTexture = LoadTexture("assets/drdoktor.png");
 
     return ERR_OK;
 }
 
 static Vector2 get_block_uv(const block_t b) {
     switch (b) {
-        case REDBRICK:
-            return (Vector2) {.x = 0*BLOCK_UV_SIZE_X, .y = 1*BLOCK_UV_SIZE_Y};
-        case WOOD:
-            return (Vector2) {.x = 3*BLOCK_UV_SIZE_X, .y = 1*BLOCK_UV_SIZE_Y};
-        case PURPLE_STONE:
-            return (Vector2) {.x = 2*BLOCK_UV_SIZE_X, .y = 1*BLOCK_UV_SIZE_Y};
-        case MOSSY:
-            return (Vector2) {.x = 1*BLOCK_UV_SIZE_X, .y = 1*BLOCK_UV_SIZE_Y};
-        case GREY_STONE:
-            return (Vector2) {.x = 3*BLOCK_UV_SIZE_X, .y = 0*BLOCK_UV_SIZE_Y};
-        case EAGLE:
-            return (Vector2) {.x = 2*BLOCK_UV_SIZE_X, .y = 0*BLOCK_UV_SIZE_Y};
-        case COLOR_STONE:
-            return (Vector2) {.x = 1*BLOCK_UV_SIZE_X, .y = 0*BLOCK_UV_SIZE_Y};
-        case BLUE_STONE:
-            return (Vector2) {.x = 0*BLOCK_UV_SIZE_X, .y = 0*BLOCK_UV_SIZE_Y};
-        default:
-            return (Vector2) {.x = 2*BLOCK_UV_SIZE_X, .y = 0};
+    case REDBRICK:
+        return (Vector2){.x = 0 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
+    case WOOD:
+        return (Vector2){.x = 3 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
+    case PURPLE_STONE:
+        return (Vector2){.x = 2 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
+    case MOSSY:
+        return (Vector2){.x = 1 * BLOCK_UV_SIZE_X, .y = 1 * BLOCK_UV_SIZE_Y};
+    case GREY_STONE:
+        return (Vector2){.x = 3 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
+    case EAGLE:
+        return (Vector2){.x = 2 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
+    case COLOR_STONE:
+        return (Vector2){.x = 1 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
+    case BLUE_STONE:
+        return (Vector2){.x = 0 * BLOCK_UV_SIZE_X, .y = 0 * BLOCK_UV_SIZE_Y};
+    default:
+        return (Vector2){.x = 2 * BLOCK_UV_SIZE_X, .y = 0};
     }
 }
 
@@ -74,7 +76,7 @@ void render_world(const world_t* wrld, const player_t* plyr) {
     //Draw floor
     rlBegin(RL_QUADS);
     rlColor4ub(130, 130, 130, 255);
-    rlVertex3f(0,0,0);
+    rlVertex3f(0, 0, 0);
     rlVertex3f(0, 0, wrld->world_height);
     rlVertex3f(wrld->world_width, 0, wrld->world_height);
     rlVertex3f(wrld->world_width, 0, 0);
@@ -83,7 +85,7 @@ void render_world(const world_t* wrld, const player_t* plyr) {
     //Draw ceiling
     rlBegin(RL_QUADS);
     rlColor4ub(130, 130, 130, 255);
-    rlVertex3f(0,1,0);
+    rlVertex3f(0, 1, 0);
     rlVertex3f(wrld->world_width, 1, 0);
     rlVertex3f(wrld->world_width, 1, wrld->world_height);
     rlVertex3f(0, 1, wrld->world_height);
@@ -99,60 +101,72 @@ void render_world(const world_t* wrld, const player_t* plyr) {
             if (b != AIR) {
                 //ez itt egy kicsikét bonyollúlt lesz
                 const Vector2 uv = get_block_uv(b);
-                if (world_get_block_at(wrld, x-1, y) == AIR) {
+                if (world_get_block_at(wrld, x - 1, y) == AIR) {
                     rlNormal3f(-1.0f, 0.0f, 0.0f);
 
-                    rlTexCoord2f(uv.x, uv.y+BLOCK_UV_SIZE_Y);
+                    rlTexCoord2f(uv.x, uv.y + BLOCK_UV_SIZE_Y);
                     rlVertex3f(x, 0, y);
-                    rlTexCoord2f(uv.x+BLOCK_UV_SIZE_X, uv.y+BLOCK_UV_SIZE_Y);
-                    rlVertex3f(x, 0, y+1);
-                    rlTexCoord2f(uv.x+BLOCK_UV_SIZE_X, uv.y);
-                    rlVertex3f(x, 1, y+1);
+                    rlTexCoord2f(uv.x + BLOCK_UV_SIZE_X, uv.y + BLOCK_UV_SIZE_Y);
+                    rlVertex3f(x, 0, y + 1);
+                    rlTexCoord2f(uv.x + BLOCK_UV_SIZE_X, uv.y);
+                    rlVertex3f(x, 1, y + 1);
                     rlTexCoord2f(uv.x, uv.y);
                     rlVertex3f(x, 1, y);
                 }
-                if (world_get_block_at(wrld, x+1, y) == AIR) {
+                if (world_get_block_at(wrld, x + 1, y) == AIR) {
                     rlNormal3f(1.0f, 0.0f, 0.0f);
 
-                    rlTexCoord2f(uv.x, uv.y+BLOCK_UV_SIZE_Y);
-                    rlVertex3f(x+1, 0, y);
+                    rlTexCoord2f(uv.x, uv.y + BLOCK_UV_SIZE_Y);
+                    rlVertex3f(x + 1, 0, y);
                     rlTexCoord2f(uv.x, uv.y);
-                    rlVertex3f(x+1, 1, y);
-                    rlTexCoord2f(uv.x+BLOCK_UV_SIZE_X, uv.y);
-                    rlVertex3f(x+1, 1, y+1);
-                    rlTexCoord2f(uv.x+BLOCK_UV_SIZE_X, uv.y+BLOCK_UV_SIZE_Y);
-                    rlVertex3f(x+1, 0, y+1);
+                    rlVertex3f(x + 1, 1, y);
+                    rlTexCoord2f(uv.x + BLOCK_UV_SIZE_X, uv.y);
+                    rlVertex3f(x + 1, 1, y + 1);
+                    rlTexCoord2f(uv.x + BLOCK_UV_SIZE_X, uv.y + BLOCK_UV_SIZE_Y);
+                    rlVertex3f(x + 1, 0, y + 1);
                 }
-                if (world_get_block_at(wrld, x, y-1) == AIR) {
+                if (world_get_block_at(wrld, x, y - 1) == AIR) {
                     rlNormal3f(1.0f, 0.0f, -1.0f);
 
-                    rlTexCoord2f(uv.x+BLOCK_UV_SIZE_X, uv.y+BLOCK_UV_SIZE_Y);
+                    rlTexCoord2f(uv.x + BLOCK_UV_SIZE_X, uv.y + BLOCK_UV_SIZE_Y);
                     rlVertex3f(x, 0, y);
-                    rlTexCoord2f(uv.x+BLOCK_UV_SIZE_X, uv.y);
+                    rlTexCoord2f(uv.x + BLOCK_UV_SIZE_X, uv.y);
                     rlVertex3f(x, 1, y);
                     rlTexCoord2f(uv.x, uv.y);
                     rlVertex3f(x + 1, 1, y);
-                    rlTexCoord2f(uv.x, uv.y+BLOCK_UV_SIZE_Y);
+                    rlTexCoord2f(uv.x, uv.y + BLOCK_UV_SIZE_Y);
                     rlVertex3f(x + 1, 0, y);
                 }
-                if (world_get_block_at(wrld, x, y+1) == AIR) {
+                if (world_get_block_at(wrld, x, y + 1) == AIR) {
                     rlNormal3f(1.0f, 0.0f, 1.0f);
 
-                    rlTexCoord2f(uv.x+BLOCK_UV_SIZE_X, uv.y+BLOCK_UV_SIZE_Y);
-                    rlVertex3f(x, 0, y+1);
-                    rlTexCoord2f(uv.x, uv.y+BLOCK_UV_SIZE_Y);
-                    rlVertex3f(x + 1, 0, y+1);
+                    rlTexCoord2f(uv.x + BLOCK_UV_SIZE_X, uv.y + BLOCK_UV_SIZE_Y);
+                    rlVertex3f(x, 0, y + 1);
+                    rlTexCoord2f(uv.x, uv.y + BLOCK_UV_SIZE_Y);
+                    rlVertex3f(x + 1, 0, y + 1);
                     rlTexCoord2f(uv.x, uv.y);
-                    rlVertex3f(x + 1, 1, y+1);
-                    rlTexCoord2f(uv.x+BLOCK_UV_SIZE_X, uv.y);
-                    rlVertex3f(x, 1, y+1);
+                    rlVertex3f(x + 1, 1, y + 1);
+                    rlTexCoord2f(uv.x + BLOCK_UV_SIZE_X, uv.y);
+                    rlVertex3f(x, 1, y + 1);
                 }
             }
         }
     }
     rlEnd();
 
-    DrawBillboard(playerCam, barrelTexture, (Vector3) {.x = wrld->barrel_pos.x, .y = 0.5f, .z = wrld->barrel_pos.y}, 1.0f, WHITE);
+    DrawBillboard(playerCam, barrelTexture, (Vector3){.x = wrld->barrel_pos.x, .y = 0.5f, .z = wrld->barrel_pos.y},
+                  1.0f, WHITE);
+    for (size_t i = 0; i < wrld->enemy_count; i++) {
+        if (!wrld->enemies[i].active) continue;
+        // todo enemy texture
+        DrawBillboard(
+            playerCam,
+            drdoktorTexture,
+            (Vector3){.x = wrld->enemies[i].pos.x, .y = 0.5f, .z = wrld->enemies[i].pos.y},
+            1.0f,
+            WHITE
+        );
+    }
     EndMode3D();
 }
 
@@ -199,19 +213,19 @@ void render_end_frame() {
 block_t world_get_block_at(const world_t* wrld, const int x, const int y) {
     if (x < 0 || y < 0) return UNKNOWN;
     if (x >= wrld->world_width || y >= wrld->world_height) return UNKNOWN;
-    return wrld->walls[x*wrld->world_height+y];
+    return wrld->walls[x * wrld->world_height + y];
 }
 
 static int syslog_to_raylib_loglevel(int level) {
     static const int map[] = {
-        LOG_FATAL,    // 0: LOG_EMERG
-        LOG_FATAL,    // 1: LOG_ALERT
-        LOG_FATAL,    // 2: LOG_CRIT
-        LOG_ERROR,    // 3: LOG_ERR
-        LOG_WARNING,  // 4: LOG_WARNING
-        LOG_WARNING,  // 5: LOG_NOTICE
-        LOG_INFO,     // 6: LOG_INFO
-        LOG_DEBUG     // 7: LOG_DEBUG
+        LOG_FATAL, // 0: LOG_EMERG
+        LOG_FATAL, // 1: LOG_ALERT
+        LOG_FATAL, // 2: LOG_CRIT
+        LOG_ERROR, // 3: LOG_ERR
+        LOG_WARNING, // 4: LOG_WARNING
+        LOG_WARNING, // 5: LOG_NOTICE
+        LOG_INFO, // 6: LOG_INFO
+        LOG_DEBUG // 7: LOG_DEBUG
     };
 
     if (level < 0) return LOG_NONE;
