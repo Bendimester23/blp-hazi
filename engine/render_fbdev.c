@@ -119,7 +119,10 @@ bool renderer_is_running() {
 static float frame_time = 0.0f;
 
 //Az lesz az igazán izgalmas hogy ide teljesen másik algoritmus kell a megjelenítéshez
-void render_world(const world_t* wrld, Vector3 player_pos, Vector3 player_forward) {
+void render_world(const world_t* wrld, const player_t* plyr) {
+    const auto player_pos = (Vector2) {.x = plyr->pos.x, .y = plyr->pos.z};
+    const auto player_forward = (Vector2) {.x = plyr->forward.x, .y = plyr->forward.z};
+
     for (int i = 0; i < (fb_pixel_count >> 1); ++i) {
         ((uint32_t*)draw_data)[i] = 0x82828282;
     }
@@ -130,11 +133,11 @@ void render_world(const world_t* wrld, Vector3 player_pos, Vector3 player_forwar
     for (int x = 0; x < GAME_WIDTH; x++) {
         //calculate ray position and direction
         const double cameraX = 2 * x / (double) GAME_HEIGHT - 1; //x-coordinate in camera space
-        const double rayDirX = player_forward.x + (-(player_forward.z)) * cameraX;
-        const double rayDirY = player_forward.z + player_forward.x * cameraX;
+        const double rayDirX = player_forward.x + (-(player_forward.y)) * cameraX;
+        const double rayDirY = player_forward.y + player_forward.x * cameraX;
         //which box of the map we're in
         int mapX = (int) player_pos.x;
-        int mapY = (int) player_pos.z;
+        int mapY = (int) player_pos.y;
 
         //length of ray from current position to next x or y-side
         double sideDistX;
@@ -161,10 +164,10 @@ void render_world(const world_t* wrld, Vector3 player_pos, Vector3 player_forwar
         }
         if (rayDirY < 0) {
             stepY = -1;
-            sideDistY = (player_pos.z - mapY) * deltaDistY;
+            sideDistY = (player_pos.y - mapY) * deltaDistY;
         } else {
             stepY = 1;
-            sideDistY = (mapY + 1.0 - player_pos.z) * deltaDistY;
+            sideDistY = (mapY + 1.0 - player_pos.y) * deltaDistY;
         }
         //perform DDA
         while (hit == 0) {
@@ -198,7 +201,7 @@ void render_world(const world_t* wrld, Vector3 player_pos, Vector3 player_forwar
 
         //calculate value of wallX
         double wallX; //where exactly the wall was hit
-        if (side == 0) wallX = player_pos.z + perpWallDist * rayDirY;
+        if (side == 0) wallX = player_pos.y + perpWallDist * rayDirY;
         else wallX = player_pos.x + perpWallDist * rayDirX;
         wallX -= floor(wallX);
 
@@ -225,7 +228,7 @@ void render_world(const world_t* wrld, Vector3 player_pos, Vector3 player_forwar
     }
 }
 
-void render_hud() {
+void render_hud(const world_t* wrld, const player_t* plyr, const int fps) {
 
 }
 

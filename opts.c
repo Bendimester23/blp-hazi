@@ -11,9 +11,7 @@
 #include "opts.h"
 #include <limits.h>
 
-#include "main.h"
-
-extern struct config cfg;
+extern config_t cfg;
 
 static void print_usage(const char *prog_name) {
     printf("Usage: %s [OPTIONS]\n\n"
@@ -57,7 +55,7 @@ err_t getopts(int argc, char *argv[]) {
                 strcpy(cfg.device, optarg);
                 break;
             case 'f': {
-                char *endptr = NULL;
+                char *endptr = nullptr;
                 long val = strtol(optarg, &endptr, 10);
                 if (endptr == optarg || *endptr != '\0' || val <= 0 || val >= INT_MAX) {
                     fprintf(stderr, "Invalid fps limit\n");
@@ -67,7 +65,7 @@ err_t getopts(int argc, char *argv[]) {
                 break;
             }
             case 'l': {
-                char *endptr = NULL;
+                char *endptr = nullptr;
                 long ll = strtol(optarg, &endptr, 10);
                 if (endptr == optarg || *endptr != '\0' || ll < 0 || ll > 7) {
                     fprintf(stderr, "Invalid log level\n");

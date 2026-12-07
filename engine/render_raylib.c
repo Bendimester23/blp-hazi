@@ -7,13 +7,13 @@
 #include <stdio.h>
 
 #include "render.h"
-#include "../main.h"
+#include "../opts.h"
 #include "../constants.h"
 
 static Camera3D playerCam = {0};
 static Texture blockAtlasTexture, barrelTexture, drdoktorTexture;
 
-extern struct config cfg;
+extern config_t cfg;
 
 //Block atlas is 4x2
 #define BLOCK_UV_SIZE_X (0.25f)

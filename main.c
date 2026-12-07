@@ -3,11 +3,10 @@
 #include <stdlib.h>
 #include <syslog.h>
 
-#include "main.h"
+#include "opts.h"
 #include "app.h"
 #include "engine/render.h"
 #include "constants.h"
-#include "opts.h"
 #include "engine/input.h"
 
 #ifdef PLATFORM_PI
@@ -16,13 +15,14 @@
 //#undef RAYMATH_IMPLEMENTATION
 #endif
 
-struct config cfg = {
+// ReSharper disable once CppUseInternalLinkage
+config_t cfg = {
     .device = "/dev/ttyACM0",
     .max_fps = 60,
     .loglevel = LOG_DEBUG
 };
 
-int main(int argc, char **argv) {
+int main(const int argc, char **argv) {
     //A 4 ugye egy random szám
     openlog(BLP_LOG_IDENT, LOG_PERROR | LOG_PID, LOG_LOCAL4);
 
