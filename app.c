@@ -41,8 +41,24 @@ static void update_enemies(const float delta) {
         const Vector2 to_player = Vector2Subtract(player_pos, e->pos);
         const float dist = Vector2Length(to_player);
         if (dist < detect_dist && dist > stop_dist) {
-            const Vector2 dir = Vector2Normalize(to_player);
-            const Vector2 step = Vector2Scale(dir, delta * e->speed);
+            Vector2 dir = Vector2Normalize(to_player);
+            //TODO: Keressük meg az ehhez az enemyhez legközelebbi enemy-t és tőle is távolodjunk kicsit ha túl közel lennénk
+            //Ez most nem az igazi, de már működik
+            for (size_t j = 0; j < CurrentWorld.enemy_count; j++) {
+                if (i == j) continue;
+                if (!CurrentWorld.enemies[j].active) continue;
+                const Vector2 other_enemy = Vector2Subtract(CurrentWorld.enemies[i].pos, CurrentWorld.enemies[j].pos);
+                if (Vector2Length(other_enemy) > 2.0f) continue;
+                Vector2 other_enemy_dir = Vector2Normalize(other_enemy);
+                if (Vector2Length(other_enemy) < 0.005f) {
+                    puts("Túl közel");
+                    other_enemy_dir = Vector2Rotate(dir, (i & 0b1 ? -1.0f : 1.0f) * PI/2.0f);
+                }
+                dir = Vector2Add(dir, Vector2Scale(other_enemy_dir, 5.0f*delta*e->speed));
+                break;
+            }
+
+            const Vector2 step = Vector2Scale(Vector2Normalize(dir), delta * e->speed);
 
             const float next_x = e->pos.x + step.x;
             if (world_get_block_at(&CurrentWorld, (int)next_x, (int)e->pos.y) == AIR) {
@@ -244,6 +260,7 @@ static void update_movement(const float delta) {
         const Vector3 newPos = Vector3Add(CurrentPlayer.pos, Vector3Scale(CurrentPlayer.forward, delta * 4));
         //Ez egy kicsit javít rajta gépen, de a másik fajta megjelenítessel a PI-on nincs rá szükség
         // const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*4 + 0.2f));
+        // TODO: itt is ellenőrizhetnénk hogy ha megmozdulunk nem e leszünk túl közel valamelyik enemyhez, mert akkor nem kéne engedni a mozgást
         if (world_get_block_at(&CurrentWorld, (int)newPos.x, (int)CurrentPlayer.pos.z) == AIR)
             CurrentPlayer.pos.x =
                 newPos.x;
@@ -344,6 +361,7 @@ static void update_shooting(const float delta) {
                 // random szám egyelőre
                 e->health -= 20;
                 syslog(LOG_DEBUG, "bullet hit enemy %ld", i);
+                break; // ha valamelyiket eltaláltuk, akkor a másikat biztos hogy nem
             }
             else {
                 syslog(LOG_DEBUG, "bullet missed enemy %ld", i);

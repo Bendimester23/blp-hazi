@@ -30,7 +30,7 @@ typedef enum : uint8_t {
 typedef struct {
     Vector2 pos;
     float speed;
-    int health  ;
+    int health;
     bool active;
     int damage;
     float damage_cooldown;

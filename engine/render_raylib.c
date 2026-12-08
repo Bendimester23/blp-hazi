@@ -25,7 +25,6 @@ static int syslog_to_raylib_loglevel(int level);
 err_t init_renderer() {
     SetTraceLogLevel(syslog_to_raylib_loglevel(cfg.loglevel));
     SetConfigFlags(FLAG_VSYNC_HINT);
-    // TODO: fps limit beállítsáa framebufferesnél is
     SetTargetFPS(cfg.max_fps);
     InitWindow(640, 480, "BLP hf");
     playerCam.projection = CAMERA_PERSPECTIVE;
@@ -169,8 +168,8 @@ void render_world(const world_t *wrld, const player_t *plyr) {
             playerCam,
             drdoktorTexture,
             (Vector3){.x = wrld->enemies[i].pos.x, .y = 0.5f, .z = wrld->enemies[i].pos.y},
-            1.0f,
-            WHITE
+            1.0f + i*0.5f,
+            i == 0 ? RED : GREEN
         );
     }
     EndMode3D();
