@@ -180,7 +180,7 @@ void render_hud(const world_t *wrld, const player_t *plyr, const int fps) {
     DrawFPS(5, 5);
     static char buf[32];
 
-    Vector2 weapon_pos = {
+    const Vector2 weapon_pos = {
         .x = 410,
         .y = 200
     };

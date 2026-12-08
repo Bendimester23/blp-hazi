@@ -205,7 +205,7 @@ static void load_level() {
 
 err_t app_init() {
     CurrentWorld.walls = nullptr;
-    // CurrentWorld.barrel_pos = (Vector2) {3.5f, 3.5f};
+    CurrentWorld.barrel_pos = (Vector2) {10.0f, 10.0f};
 
     CurrentWorld.enemies[0] = (enemy_t){
         .pos = {3.75f, 11.5f},
@@ -316,10 +316,11 @@ static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
 }
 
 static void update_shooting(const float delta) {
-    if (CurrentPlayer.shoot_cooldown >= 0.0f) {
+    if (CurrentPlayer.shoot_cooldown > 0.0f) {
         CurrentPlayer.shoot_cooldown -= delta;
-        if ((int)CurrentPlayer.shoot_cooldown == 0) {
+        if (CurrentPlayer.shoot_cooldown <= 0) {
             syslog(LOG_DEBUG, "cooldown finished");
+            CurrentPlayer.shoot_cooldown = 0;
         }
     }
     if (input_is_pressed(INPUT_SHOOT) && CurrentPlayer.shoot_cooldown <= 0.0f && CurrentPlayer.ammo > 0) {
