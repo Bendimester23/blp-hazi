@@ -315,7 +315,7 @@ static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
     return (side == 0) ? (side_x - delta_x) : (side_y - delta_y);
 }
 
-static void update_shooting() {
+static void update_shooting(const float delta) {
     if (CurrentPlayer.shoot_cooldown >= 0.0f) {
         CurrentPlayer.shoot_cooldown -= delta;
         if ((int)CurrentPlayer.shoot_cooldown == 0) {
@@ -373,7 +373,7 @@ void app_update(const float delta) {
     update_movement(delta);
     update_enemies(delta);
     update_damage_taken();
-    update_shooting();
+    update_shooting(delta);
 
     if (collision_point_circle((Vector2){.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z},
                                   CurrentWorld.barrel_pos, 0.5f)) {
