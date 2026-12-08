@@ -10,13 +10,26 @@ err_t input_init() {
 }
 
 bool input_is_down(const input_t input) {
-    bool result = false;
     for (size_t i = 0; i < sizeof(keymap) / sizeof(keymap[0]); i++) {
         if (keymap[i].input == input && IsKeyDown(keymap[i].keyboard_key)) {
-            result = true;
+            return true;
         }
     }
-    return result;
+    return false;
+}
+
+
+bool input_is_pressed(const input_t input) {
+    for (size_t i = 0; i < sizeof(keymap) / sizeof(keymap[0]); i++) {
+        if (keymap[i].input == input && IsKeyPressed(keymap[i].keyboard_key)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void input_end_frame() {
+    //Nem kell semmi
 }
 
 err_t input_close() {

@@ -26,17 +26,27 @@ typedef enum {
     INPUT_SHOOT = 5
 } input_t;
 
+typedef enum: uint8_t {
+    HWK_NONE = 0,
+    HWK_UP,
+    HWK_DOWN,
+    HWK_LEFT,
+    HWK_RIGHT,
+    HWK_B,
+    HWK_A
+} hw_key_t;
+
 // ezt lehet, hogy semmire nem fogom használni, és csak benne felejtem a kódban
 static struct {
     KeyboardKey keyboard_key;
-    uint8_t cmd;
+    uint8_t keypad_btn;
     input_t input;
 } keymap[] = {
-    {.keyboard_key = KEY_A, .cmd = 0x03, .input = INPUT_LEFT},
-    {.keyboard_key = KEY_D, .cmd = 0x04, .input = INPUT_RIGHT},
-    {.keyboard_key = KEY_W, .cmd = 0x01, .input = INPUT_UP},
-    {.keyboard_key = KEY_S, .cmd = 0x02, .input = INPUT_DOWN},
-    {.keyboard_key = KEY_J, .cmd = 0x05, .input = INPUT_SHOOT}
+    {.keyboard_key = KEY_A, .keypad_btn = HWK_LEFT, .input = INPUT_LEFT},
+    {.keyboard_key = KEY_D, .keypad_btn = HWK_RIGHT, .input = INPUT_RIGHT},
+    {.keyboard_key = KEY_W, .keypad_btn = HWK_UP, .input = INPUT_UP},
+    {.keyboard_key = KEY_S, .keypad_btn = HWK_DOWN, .input = INPUT_DOWN},
+    {.keyboard_key = KEY_J, .keypad_btn = HWK_A, .input = INPUT_SHOOT}
 };
 
 typedef enum: uint8_t {
@@ -53,5 +63,8 @@ err_t input_close();
 
 bool input_is_down(input_t input);
 
+bool input_is_pressed(input_t input);
+
+void input_end_frame();
 
 #endif //BLP_HAZI_INPUT_H

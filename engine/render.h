@@ -11,7 +11,7 @@
 
 #define NUM_BLOCK_TEXTURES 8
 #define MAX_ENEMIES 16
-#define SHOOT_COOLDOWN 50.0f;
+#define SHOOT_COOLDOWN 0.7f;
 
 //Spórolunk mert drága a RAM
 typedef enum : uint8_t {

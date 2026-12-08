@@ -15,17 +15,8 @@ static int fd = -1;
 static pthread_t serial_thread;
 static atomic_bool running = false;
 static atomic_uint keymask = 0;
+static atomic_uint pressmask = 0;
 
-
-typedef enum: uint8_t {
-    HW_KEY_UNKNOWN = 0,
-    HW_KEY_UP,
-    HW_KEY_DOWN,
-    HW_KEY_LEFT,
-    HW_KEY_RIGHT,
-    HW_KEY_B,
-    HW_KEY_A
-  } hw_key_t;
 
 //Align to 1 byte(no padding)
 #pragma pack(push, 1)
@@ -104,6 +95,7 @@ static void* serial_worker(void* arg) {
                     switch (pck.key_event.type) {
                     case KE_DOWN: {
                         keymask |= (1u << pck.key_event.key);
+                        pressmask |= (1u << pck.key_event.key);
                         break;
                     }
                     case KE_UP: {
@@ -164,6 +156,14 @@ err_t input_init() {
 
 bool input_is_down(const input_t input) {
     return (keymask & (1u << input)) != 0;
+}
+
+bool input_is_pressed(const input_t input) {
+    return (pressmask & (1u << input)) != 0;
+}
+
+void input_end_frame() {
+    pressmask = 0;
 }
 
 // nem tom ebbe kell-e egyáltalán hibakezelés

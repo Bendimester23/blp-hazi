@@ -11,7 +11,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <threads.h>
 #include <sys/syslog.h>
 
 #include "engine/render.h"
@@ -29,28 +28,28 @@ typedef enum {
 } level_parsing_step_t;
 
 static void update_enemies(const float delta) {
-    const Vector2 player_pos = {CurrentPlayer.pos.x, CurrentPlayer.pos.z};
+    const Vector2 player_pos = {.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z};
     const float stop_dist = 0.8f;
     const float detect_dist = 10.0f;
 
     for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
         enemy_t* e = &CurrentWorld.enemies[i];
+        if (!e->active) continue;
         if (e->health <= 0) {
             e->active = false;
         }
-        if (!e->active) continue;
-        Vector2 to_player = Vector2Subtract(player_pos, e->pos);
-        float dist = Vector2Length(to_player);
+        const Vector2 to_player = Vector2Subtract(player_pos, e->pos);
+        const float dist = Vector2Length(to_player);
         if (dist < detect_dist && dist > stop_dist) {
-            Vector2 dir = Vector2Normalize(to_player);
-            Vector2 step = Vector2Scale(dir, delta * e->speed);
+            const Vector2 dir = Vector2Normalize(to_player);
+            const Vector2 step = Vector2Scale(dir, delta * e->speed);
 
-            float next_x = e->pos.x + step.x;
+            const float next_x = e->pos.x + step.x;
             if (world_get_block_at(&CurrentWorld, (int)next_x, (int)e->pos.y) == AIR) {
                 e->pos.x = next_x;
             }
 
-            float next_y = e->pos.y + step.y;
+            const float next_y = e->pos.y + step.y;
             if (world_get_block_at(&CurrentWorld, (int)e->pos.x, (int)next_y) == AIR) {
                 e->pos.y = next_y;
             }
@@ -261,14 +260,14 @@ static void update_movement(const float delta) {
     }
 }
 
-static void update_shooting() {
+static void update_shooting(const float delta) {
     if (CurrentPlayer.shoot_cooldown >= 0.0f) {
-        CurrentPlayer.shoot_cooldown--;
+        CurrentPlayer.shoot_cooldown -= delta;
         if ((int)CurrentPlayer.shoot_cooldown == 0) {
             syslog(LOG_DEBUG, "cooldown finished");
         }
     }
-    if (input_is_down(INPUT_SHOOT) && CurrentPlayer.shoot_cooldown <= 0.0f && CurrentPlayer.ammo > 0) {
+    if (input_is_pressed(INPUT_SHOOT) && CurrentPlayer.shoot_cooldown <= 0.0f && CurrentPlayer.ammo > 0) {
         syslog(LOG_DEBUG, "shooting bullet");
         CurrentPlayer.ammo--;
         CurrentPlayer.shoot_cooldown = SHOOT_COOLDOWN;
@@ -296,6 +295,14 @@ static void update_shooting() {
     }
 }
 
+static bool collision_point_circle(const Vector2 p, const Vector2 c, const float r) {
+#ifdef TARGET_PC
+    return CheckCollisionPointCircle(p, c, r);
+#else
+    return powf(p.x - c.x, 2) + powf(p.y - c.y, 2) < r*r;
+#endif
+}
+
 void app_update(const float delta) {
     static int fps = 0;
     accu_delta += delta;
@@ -312,7 +319,7 @@ void app_update(const float delta) {
     update_damage_taken();
     update_shooting();
 
-    if (CheckCollisionPointCircle((Vector2){.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z},
+    if (collision_point_circle((Vector2){.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z},
                                   CurrentWorld.barrel_pos, 0.5f)) {
         CurrentWorld.barrel_pos = (Vector2){.x = -5000, .y = -5000}; //Eltűntetés
         CurrentPlayer.ammo += 10;
@@ -320,7 +327,7 @@ void app_update(const float delta) {
 
     render_begin(0xffffffff);
     render_world(&CurrentWorld, &CurrentPlayer);
-    render_hud(&CurrentWorld, &CurrentPlayer, 1 / delta);
+    render_hud(&CurrentWorld, &CurrentPlayer, fps);
     render_end_frame();
 }
 

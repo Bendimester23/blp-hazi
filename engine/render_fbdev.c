@@ -12,6 +12,7 @@
 #include <linux/fb.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include "../opts.h"
 
 #include "../constants.h"
 #define STB_IMAGE_IMPLEMENTATION
@@ -19,6 +20,7 @@
 
 static int fbfd;
 
+extern config_t cfg;
 
 block_t world_get_block_at(const world_t* wrld, const int x, const int y) {
     if (x < 0 || y < 0) return UNKNOWN;
@@ -252,9 +254,16 @@ void render_begin(uint32_t clearColor) {
 
 void render_end_frame() {
     //Előző kép idejének számolása
+    memcpy(fb_data, draw_data, fb_data_size);
     struct timespec tv = {0};
     clock_gettime(CLOCK_MONOTONIC, &tv);
     frame_time = (float)(tv.tv_sec-tv_old.tv_sec) + ((float)tv.tv_nsec-(float)tv_old.tv_nsec)/(float)10e8;
-    memcpy(fb_data, draw_data, fb_data_size);
+    float target_frame_time = 1.0f / (float)cfg.max_fps;
+    if (target_frame_time - frame_time > 0.001f) {
+        usleep((int)((target_frame_time - frame_time) * 1000000.0f));
+        clock_gettime(CLOCK_MONOTONIC, &tv);
+        //Új frame time
+        frame_time = (float)(tv.tv_sec-tv_old.tv_sec) + ((float)tv.tv_nsec-(float)tv_old.tv_nsec)/(float)10e8;
+    }
 }
 
