@@ -10,6 +10,8 @@
 #include <stdint.h>
 
 #define NUM_BLOCK_TEXTURES 8
+#define MAX_ENEMIES 16
+#define SHOOT_COOLDOWN 30.0f
 
 //Spórolunk mert drága a RAM
 typedef enum : uint8_t {
@@ -26,11 +28,23 @@ typedef enum : uint8_t {
 } block_t;
 
 typedef struct {
+    Vector2 pos;
+    float speed;
+    int health  ;
+    bool active;
+    int damage;
+    float damage_cooldown;
+    float damage_cooldown_start;
+} enemy_t;
+
+typedef struct {
     block_t* walls;
     char* level_name; // mentsük el mert miért ne
     uint8_t world_width;
     uint8_t world_height;
     Vector2 barrel_pos; //kezdjük egy hordóval
+    int enemy_count;
+    enemy_t enemies[MAX_ENEMIES];
 } world_t;
 
 typedef struct {
@@ -38,6 +52,7 @@ typedef struct {
     Vector3 forward;
     int ammo;
     int health;
+    float shoot_cooldown;
 } player_t;
 
 block_t world_get_block_at(const world_t* wrld, int x, int y);
