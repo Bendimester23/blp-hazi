@@ -30,7 +30,7 @@ typedef enum {
 static void update_enemies(const float delta) {
     const Vector2 player_pos = {.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z};
     const float stop_dist = 0.8f;
-    const float detect_dist = 10.0f;
+    const float detect_dist = 5.0f;
 
     for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
         enemy_t* e = &CurrentWorld.enemies[i];
@@ -57,10 +57,10 @@ static void update_enemies(const float delta) {
     }
 }
 
-// ezt a függvényt még lehetne pofozgatni (enemykhez hozzá lehetne rendelni egy-egy cooldownt)
 static void update_damage_taken() {
     for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
         enemy_t* e = &CurrentWorld.enemies[i];
+        if (!e->active) continue;
         if (e->damage_cooldown > 0) {
             e->damage_cooldown--;
         }
@@ -208,7 +208,7 @@ err_t app_init() {
     // CurrentWorld.barrel_pos = (Vector2) {3.5f, 3.5f};
 
     CurrentWorld.enemies[0] = (enemy_t){
-        .pos = {3.5f, 3.5f},
+        .pos = {3.75f, 11.5f},
         .speed = 1.8f,
         .health = 100,
         .active = true,
@@ -216,7 +216,16 @@ err_t app_init() {
         .damage_cooldown = 0,
         .damage_cooldown_start = 100
     };
-    CurrentWorld.enemy_count = 1;
+    CurrentWorld.enemies[1] = (enemy_t){
+        .pos = {4.0f, 11.5f},
+        .speed = 1.8f,
+        .health = 100,
+        .active = true,
+        .damage = 5,
+        .damage_cooldown = 0,
+        .damage_cooldown_start = 100
+    };
+    CurrentWorld.enemy_count = 2;
 
     CurrentPlayer.pos = (Vector3){.x = 2, .y = 0.5f, .z = 8};
     CurrentPlayer.forward = (Vector3){.x = 1, .y = 0, .z = 0};
@@ -260,7 +269,53 @@ static void update_movement(const float delta) {
     }
 }
 
-static void update_shooting(const float delta) {
+static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
+    int map_x = (int)origin.x;
+    int map_y = (int)origin.y;
+
+    if (world_get_block_at(&CurrentWorld, map_x, map_y) != AIR) {
+        return 0.0f;
+    }
+
+    const float delta_x = (dir.x == 0.0f) ? 1e30f : fabsf(1.0f / dir.x);
+    const float delta_y = (dir.y == 0.0f) ? 1e30f : fabsf(1.0f / dir.y);
+
+    int step_x, step_y;
+    float side_x, side_y;
+
+    if (dir.x < 0.0f) {
+        step_x = -1;
+        side_x = (origin.x - map_x) * delta_x;
+    } else {
+        step_x = 1;
+        side_x = (map_x + 1.0f - origin.x) * delta_x;
+    }
+
+    if (dir.y < 0.0f) {
+        step_y = -1;
+        side_y = (origin.y - map_y) * delta_y;
+    } else {
+        step_y = 1;
+        side_y = (map_y + 1.0f - origin.y) * delta_y;
+    }
+
+    int side = 0;
+    while (world_get_block_at(&CurrentWorld, map_x, map_y) == AIR) {
+        if (side_x < side_y) {
+            side_x += delta_x;
+            map_x += step_x;
+            side = 0;
+        } else {
+            side_y += delta_y;
+            map_y += step_y;
+            side = 1;
+        }
+    }
+
+    return (side == 0) ? (side_x - delta_x) : (side_y - delta_y);
+}
+
+static void update_shooting() {
     if (CurrentPlayer.shoot_cooldown >= 0.0f) {
         CurrentPlayer.shoot_cooldown -= delta;
         if ((int)CurrentPlayer.shoot_cooldown == 0) {
@@ -274,6 +329,7 @@ static void update_shooting(const float delta) {
         syslog(LOG_DEBUG, "ammo remaining: %d", CurrentPlayer.ammo);
         const Vector2 player_pos = {.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z};
         const Vector2 player_forward = {.x = CurrentPlayer.forward.x, .y = CurrentPlayer.forward.z};
+        float const wall_distance = get_wall_distance(player_pos, Vector2Normalize(player_forward));
         for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
             enemy_t* e = &CurrentWorld.enemies[i];
             const float enemy_distance = Vector2Length(Vector2Subtract(e->pos, player_pos));
@@ -283,7 +339,7 @@ static void update_shooting(const float delta) {
             // ilyen messze halad el a golyó az ellenféltől
             const float bullet_enemy_dist = sinf(angle) * enemy_distance;
             // todo: hitboxok finomhangolása (lehetne enemy_t-nek hitbox változója)
-            if (fabsf(bullet_enemy_dist) < 0.2f && angle > 0) {
+            if (fabsf(bullet_enemy_dist) < 0.2f && angle > 0 && enemy_distance < wall_distance) {
                 // random szám egyelőre
                 e->health -= 20;
                 syslog(LOG_DEBUG, "bullet hit enemy %ld", i);
