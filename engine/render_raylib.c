@@ -168,8 +168,8 @@ void render_world(const world_t *wrld, const player_t *plyr) {
             playerCam,
             drdoktorTexture,
             (Vector3){.x = wrld->enemies[i].pos.x, .y = 0.5f, .z = wrld->enemies[i].pos.y},
-            1.0f + i*0.5f,
-            i == 0 ? RED : GREEN
+            1.0f,
+            WHITE
         );
     }
     EndMode3D();

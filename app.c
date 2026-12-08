@@ -27,10 +27,57 @@ typedef enum {
     END
 } level_parsing_step_t;
 
+
+static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
+    int map_x = (int)origin.x;
+    int map_y = (int)origin.y;
+
+    if (world_get_block_at(&CurrentWorld, map_x, map_y) != AIR) {
+        return 0.0f;
+    }
+
+    const float delta_x = (dir.x == 0.0f) ? 1e30f : fabsf(1.0f / dir.x);
+    const float delta_y = (dir.y == 0.0f) ? 1e30f : fabsf(1.0f / dir.y);
+
+    int step_x, step_y;
+    float side_x, side_y;
+
+    if (dir.x < 0.0f) {
+        step_x = -1;
+        side_x = (origin.x - map_x) * delta_x;
+    } else {
+        step_x = 1;
+        side_x = (map_x + 1.0f - origin.x) * delta_x;
+    }
+
+    if (dir.y < 0.0f) {
+        step_y = -1;
+        side_y = (origin.y - map_y) * delta_y;
+    } else {
+        step_y = 1;
+        side_y = (map_y + 1.0f - origin.y) * delta_y;
+    }
+
+    int side = 0;
+    while (world_get_block_at(&CurrentWorld, map_x, map_y) == AIR) {
+        if (side_x < side_y) {
+            side_x += delta_x;
+            map_x += step_x;
+            side = 0;
+        } else {
+            side_y += delta_y;
+            map_y += step_y;
+            side = 1;
+        }
+    }
+
+    return (side == 0) ? (side_x - delta_x) : (side_y - delta_y);
+}
+
 static void update_enemies(const float delta) {
     const Vector2 player_pos = {.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z};
     const float stop_dist = 0.8f;
-    const float detect_dist = 5.0f;
+    const float detect_dist = 12.0f;
 
     for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
         enemy_t* e = &CurrentWorld.enemies[i];
@@ -40,7 +87,11 @@ static void update_enemies(const float delta) {
         }
         const Vector2 to_player = Vector2Subtract(player_pos, e->pos);
         const float dist = Vector2Length(to_player);
-        if (dist < detect_dist && dist > stop_dist) {
+
+        // Ha útban van a fal, akkor nem lát
+        const float wall_dist = get_wall_distance(e->pos, Vector2Normalize(to_player));
+
+        if (dist < detect_dist && dist > stop_dist && dist < wall_dist) {
             Vector2 dir = Vector2Normalize(to_player);
             //TODO: Keressük meg az ehhez az enemyhez legközelebbi enemy-t és tőle is távolodjunk kicsit ha túl közel lennénk
             //Ez most nem az igazi, de már működik
@@ -284,52 +335,6 @@ static void update_movement(const float delta) {
     if (input_is_down(INPUT_RIGHT)) {
         CurrentPlayer.forward = Vector3RotateByAxisAngle(CurrentPlayer.forward, up, -delta * 2.0f);
     }
-}
-
-static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
-    int map_x = (int)origin.x;
-    int map_y = (int)origin.y;
-
-    if (world_get_block_at(&CurrentWorld, map_x, map_y) != AIR) {
-        return 0.0f;
-    }
-
-    const float delta_x = (dir.x == 0.0f) ? 1e30f : fabsf(1.0f / dir.x);
-    const float delta_y = (dir.y == 0.0f) ? 1e30f : fabsf(1.0f / dir.y);
-
-    int step_x, step_y;
-    float side_x, side_y;
-
-    if (dir.x < 0.0f) {
-        step_x = -1;
-        side_x = (origin.x - map_x) * delta_x;
-    } else {
-        step_x = 1;
-        side_x = (map_x + 1.0f - origin.x) * delta_x;
-    }
-
-    if (dir.y < 0.0f) {
-        step_y = -1;
-        side_y = (origin.y - map_y) * delta_y;
-    } else {
-        step_y = 1;
-        side_y = (map_y + 1.0f - origin.y) * delta_y;
-    }
-
-    int side = 0;
-    while (world_get_block_at(&CurrentWorld, map_x, map_y) == AIR) {
-        if (side_x < side_y) {
-            side_x += delta_x;
-            map_x += step_x;
-            side = 0;
-        } else {
-            side_y += delta_y;
-            map_y += step_y;
-            side = 1;
-        }
-    }
-
-    return (side == 0) ? (side_x - delta_x) : (side_y - delta_y);
 }
 
 static void update_shooting(const float delta) {
