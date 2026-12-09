@@ -261,3 +261,38 @@ static int syslog_to_raylib_loglevel(int level) {
     if (level > 7) return LOG_ALL;
     return map[level];
 }
+
+static Color unpack_rgb(uint32_t c) {
+    return (Color){(c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, 255};
+}
+
+int render_get_width(void) { return GetScreenWidth(); }
+int render_get_height(void) { return GetScreenHeight(); }
+
+int render_measure_text(const char *text, int font_size) {
+    return MeasureText(text, font_size);
+}
+
+void render_draw_text(const char *text, int x, int y, int font_size, uint32_t color) {
+    DrawText(text, x, y, font_size, unpack_rgb(color));
+}
+
+void set_max_fps(int fps) {
+    SetTargetFPS(fps);
+}
+
+void game_over(bool win) {
+    const char *text = win ? "You win" : "You lose";
+    Color color = win ? GREEN : RED;
+    int font_size = 48;
+
+    int x = (GetScreenWidth() - MeasureText(text, font_size)) / 2;
+    int y = (GetScreenHeight() - font_size) / 2;
+
+    DrawText(text, x, y, font_size, color);
+    render_end_frame();
+    // todo az nem lesz túl jó, hogy nem lehet rendesen bezárni a programot xd
+    while (1) {
+        ;
+    }
+}

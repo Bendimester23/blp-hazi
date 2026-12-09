@@ -23,7 +23,8 @@ typedef enum {
     INPUT_DOWN = 2,
     INPUT_LEFT = 3,
     INPUT_RIGHT = 4,
-    INPUT_SHOOT = 5
+    INPUT_SHOOT = 5,
+    INPUT_BACK = 6
 } input_t;
 
 typedef enum: uint8_t {
@@ -46,7 +47,9 @@ static struct {
     {.keyboard_key = KEY_D, .keypad_btn = HWK_RIGHT, .input = INPUT_RIGHT},
     {.keyboard_key = KEY_W, .keypad_btn = HWK_UP, .input = INPUT_UP},
     {.keyboard_key = KEY_S, .keypad_btn = HWK_DOWN, .input = INPUT_DOWN},
-    {.keyboard_key = KEY_J, .keypad_btn = HWK_A, .input = INPUT_SHOOT}
+    {.keyboard_key = KEY_J, .keypad_btn = HWK_A, .input = INPUT_SHOOT},
+    // L random ass billentyű
+    {.keyboard_key = KEY_L, .keypad_btn = HWK_B, .input = INPUT_BACK}
 };
 
 typedef enum: uint8_t {

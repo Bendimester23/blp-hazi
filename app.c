@@ -409,6 +409,20 @@ void app_update(const float delta) {
     render_world(&CurrentWorld, &CurrentPlayer);
     render_hud(&CurrentWorld, &CurrentPlayer, fps);
     render_end_frame();
+
+    bool all_enemies_dead = true;
+    for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
+        if (CurrentWorld.enemies[i].active == true) {
+            all_enemies_dead = false;
+        }
+    }
+
+    if (CurrentPlayer.health <= 0) {
+        game_over(false);
+    } else if (all_enemies_dead) {
+        game_over(true);
+    }
+
 }
 
 void app_cleanup() {
