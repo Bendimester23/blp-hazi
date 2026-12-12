@@ -5,10 +5,13 @@
 #include <rlgl.h>
 #include <raymath.h>
 #include <stdio.h>
+#include <sys/syslog.h>
 
+#include "input.h"
 #include "render.h"
 #include "../opts.h"
 #include "../constants.h"
+#include "../app.h"
 
 static Camera3D playerCam = {0};
 static Texture blockAtlasTexture, barrelTexture, drdoktorTexture;
@@ -292,7 +295,7 @@ void game_over(bool win) {
     DrawText(text, x, y, font_size, color);
     render_end_frame();
     // todo az nem lesz túl jó, hogy nem lehet rendesen bezárni a programot xd
-    while (1) {
+    while (!WindowShouldClose()) {
         ;
     }
 }
