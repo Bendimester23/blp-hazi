@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "constants.h"
 #include "engine/input.h"
 #include "engine/render.h"
 #include "opts.h"
@@ -30,35 +31,37 @@ menu_item_t items[] = {
 };
 size_t selected = 0;
 
+static Texture bgTexture;
+
+void DrawOutlinedText(const char *text, int posX, int posY, int fontSize, Color color, int outlineSize, Color outlineColor) {
+    DrawText(text, posX - outlineSize, posY - outlineSize, fontSize, outlineColor);
+    DrawText(text, posX + outlineSize, posY - outlineSize, fontSize, outlineColor);
+    DrawText(text, posX - outlineSize, posY + outlineSize, fontSize, outlineColor);
+    DrawText(text, posX + outlineSize, posY + outlineSize, fontSize, outlineColor);
+    DrawText(text, posX, posY, fontSize, color);
+}
+
 void render_menu() {
     render_begin(0x000000);
 
-    int screen_w = render_get_width();
-    int screen_h = render_get_height();
-    int font_size = 32;
-    int spacing = 50;
-    int start_y = (screen_h - (int) NUM_ITEMS * spacing) / 2;
+    constexpr int spacing = 50;
+    constexpr int start_y = (GAME_HEIGHT - NUM_ITEMS * spacing) / 2;
+
+    DrawTexture(bgTexture, 0, 0, WHITE);
+    DrawOutlinedText("BLP házi", GAME_WIDTH / 2 - render_measure_text("BLP házi", 50) / 2, 60, 50, WHITE, 2, BLACK);
 
     for (size_t i = 0; i < NUM_ITEMS; i++) {
+        constexpr int font_size = 32;
         const char *text = items[i].label;
-        uint32_t color = (i == selected) ? 0xE62937 : 0xF5F5F5;
-        int text_w = render_measure_text(text, font_size);
-        int x = (screen_w - text_w) / 2;
-        int y = start_y + (int) i * spacing;
+        const Color color = (i == selected) ? YELLOW : RAYWHITE;
+        const int text_w = render_measure_text(text, font_size);
+        const int x = (GAME_WIDTH - text_w) / 2;
+        const int y = start_y + (int) i * spacing;
 
         if (i == selected) {
-            render_draw_text(">", x - 32, y, font_size, 0xE62937);
+            DrawOutlinedText(">", x - 32, y, font_size, YELLOW, 2, BLACK);
         }
-        if (strcmp(items[i].label, "Fps limit") == 0) {
-            char fps[5];
-            snprintf(fps, 5, "%d", cfg.max_fps);
-            if (i == selected) {
-                render_draw_text(fps, x + 140, y, font_size, 0xE62937);
-            } else {
-                render_draw_text(fps, x + 140, y, font_size, 0xF5F5F5);
-            }
-        }
-        render_draw_text(text, x, y, font_size, color);
+        DrawOutlinedText(text, x, y, font_size, color, 2, BLACK);
     }
 }
 
@@ -108,9 +111,11 @@ void do_quit(void) {
 }
 
 int show_menu(void) {
+    bgTexture = LoadTexture("./assets/menu_bg0.png");
     int choice = menu_select();
     if (choice >= 0 && items[choice].action != NULL) {
         items[choice].action();
     }
+    UnloadTexture(bgTexture);
     return choice;
 }

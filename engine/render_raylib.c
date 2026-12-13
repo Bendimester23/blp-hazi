@@ -283,19 +283,3 @@ void render_draw_text(const char *text, int x, int y, int font_size, uint32_t co
 void set_max_fps(int fps) {
     SetTargetFPS(fps);
 }
-
-void game_over(bool win) {
-    const char *text = win ? "You win" : "You lose";
-    Color color = win ? GREEN : RED;
-    int font_size = 48;
-
-    int x = (GetScreenWidth() - MeasureText(text, font_size)) / 2;
-    int y = (GetScreenHeight() - font_size) / 2;
-
-    DrawText(text, x, y, font_size, color);
-    render_end_frame();
-    // todo az nem lesz túl jó, hogy nem lehet rendesen bezárni a programot xd
-    while (!WindowShouldClose()) {
-        ;
-    }
-}

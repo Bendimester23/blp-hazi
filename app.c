@@ -406,13 +406,6 @@ void app_update(const float delta) {
             break;
         }
     }
-
-    if (CurrentPlayer.health <= 0) {
-        game_over(false);
-    } else if (all_enemies_dead) {
-        game_over(true);
-    }
-
 }
 
 void app_cleanup() {

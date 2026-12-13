@@ -6,9 +6,6 @@ set(CMAKE_C_STANDARD 23)
 add_executable(blp_hazi main.c app.c engine/input.h
         opts.c
         opts.h
-        menu.c
-        menu.h
-        menu.c
         menu.c)
 
 # Library containing all rendering functions

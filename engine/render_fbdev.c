@@ -188,9 +188,7 @@ static int sprite_cmp(const void *a, const void *b) {
 
 //Az lesz az igazán izgalmas hogy ide teljesen másik algoritmus kell a megjelenítéshez
 void render_world(const world_t* wrld, const player_t* plyr) {
-    const auto player_pos = (Vector2) {.x = plyr->pos.x, .y = plyr->pos.z};
-    const auto player_forward = (Vector2) {.x = plyr->forward.x, .y = plyr->forward.z};
-    const Vector2 plane = {.x = -player_forward.y, .y = player_forward.x};
+    const Vector2 plane = {.x = -plyr->forward.y, .y = plyr->forward.x};
 
     for (int i = 0; i < (fb_pixel_count >> 1); ++i) {
         draw_data[i] = 0x82828282;
@@ -203,11 +201,11 @@ void render_world(const world_t* wrld, const player_t* plyr) {
     for (int x = 0; x < GAME_WIDTH; x++) {
         //calculate ray position and direction
         const double cameraX = 2 * x / (double) GAME_WIDTH - 1; //x-coordinate in camera space
-        const double rayDirX = player_forward.x + plane.x * cameraX;
-        const double rayDirY = player_forward.y + plane.y * cameraX;
+        const double rayDirX = plyr->forward.x + plane.x * cameraX;
+        const double rayDirY = plyr->forward.y + plane.y * cameraX;
         //which box of the map we're in
-        int mapX = (int) player_pos.x;
-        int mapY = (int) player_pos.y;
+        int mapX = (int) plyr->pos.x;
+        int mapY = (int) plyr->pos.y;
 
         //length of ray from current position to next x or y-side
         double sideDistX;
@@ -227,17 +225,17 @@ void render_world(const world_t* wrld, const player_t* plyr) {
         //calculate step and initial sideDist
         if (rayDirX < 0) {
             stepX = -1;
-            sideDistX = (player_pos.x - mapX) * deltaDistX;
+            sideDistX = (plyr->pos.x - mapX) * deltaDistX;
         } else {
             stepX = 1;
-            sideDistX = (mapX + 1.0 - player_pos.x) * deltaDistX;
+            sideDistX = (mapX + 1.0 - plyr->pos.x) * deltaDistX;
         }
         if (rayDirY < 0) {
             stepY = -1;
-            sideDistY = (player_pos.y - mapY) * deltaDistY;
+            sideDistY = (plyr->pos.y - mapY) * deltaDistY;
         } else {
             stepY = 1;
-            sideDistY = (mapY + 1.0 - player_pos.y) * deltaDistY;
+            sideDistY = (mapY + 1.0 - plyr->pos.y) * deltaDistY;
         }
         //perform DDA
         while (hit == 0) {
@@ -274,8 +272,8 @@ void render_world(const world_t* wrld, const player_t* plyr) {
 
             //calculate value of wallX
             double wallX; //where exactly the wall was hit
-            if (side == 0) wallX = player_pos.y + perpWallDist * rayDirY;
-            else wallX = player_pos.x + perpWallDist * rayDirX;
+            if (side == 0) wallX = plyr->pos.y + perpWallDist * rayDirY;
+            else wallX = plyr->pos.x + perpWallDist * rayDirX;
             wallX -= floor(wallX);
 
             //x coordinate on the texture
@@ -306,7 +304,7 @@ void render_world(const world_t* wrld, const player_t* plyr) {
 
     for (int e = 0; e < wrld->enemy_count; e++) {
         if (!wrld->enemies[e].active) continue;
-        const Vector2 rel = Vector2Subtract(wrld->enemies[e].pos, player_pos);
+        const Vector2 rel = Vector2Subtract(wrld->enemies[e].pos, plyr->pos);
         sprites[n++] = (sprite_t){
             .pos = wrld->enemies[e].pos,
             .rel_pos = rel,
@@ -316,7 +314,7 @@ void render_world(const world_t* wrld, const player_t* plyr) {
         };
     }
     if (wrld->barrel_pos.x > 0) {
-        const Vector2 rel = Vector2Subtract(wrld->barrel_pos, player_pos);
+        const Vector2 rel = Vector2Subtract(wrld->barrel_pos, plyr->pos);
         sprites[n++] = (sprite_t){
             .pos = wrld->barrel_pos,
             .rel_pos = rel,
@@ -331,7 +329,7 @@ void render_world(const world_t* wrld, const player_t* plyr) {
 
     for (int i = 0; i < n; ++i) {
         const float tx = sprites[i].rel_pos.x*plane.x + sprites[i].rel_pos.y*plane.y;
-        const float ty = sprites[i].rel_pos.x*player_forward.x + sprites[i].rel_pos.y*player_forward.y;
+        const float ty = sprites[i].rel_pos.x*plyr->forward.x + sprites[i].rel_pos.y*plyr->forward.y;
         if (ty < 0.1f) continue;
         const float inv_ty = 1.0f / ty;
 
