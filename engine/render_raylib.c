@@ -77,8 +77,8 @@ bool renderer_is_running() {
 }
 
 void render_world(const world_t *wrld, const player_t *plyr) {
-    playerCam.position = plyr->pos;
-    playerCam.target = Vector3Add(playerCam.position, plyr->forward);
+    playerCam.position = (Vector3) {.x = plyr->pos.x, .y = 0.5f, .z = plyr->pos.y};
+    playerCam.target = Vector3Add(playerCam.position, (Vector3) {.x = plyr->forward.x, .y = 0.0f, .z = plyr->forward.y});
 
     BeginMode3D(playerCam);
     //Draw floor

@@ -48,8 +48,8 @@ typedef struct {
 } world_t;
 
 typedef struct {
-    Vector3 pos;
-    Vector3 forward;
+    Vector2 pos;
+    Vector2 forward;
     int ammo;
     int health;
     float shoot_cooldown;
@@ -76,8 +76,6 @@ float render_get_frametime();
 void render_begin(uint32_t clearColor);
 
 void render_end_frame();
-
-static Color unpack_rgb(uint32_t c);
 
 int render_get_width(void);
 

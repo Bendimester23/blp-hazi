@@ -11,24 +11,22 @@
 // syslog include-olására hibát dob a fordító, és hajnali
 // kettőkor nulla kedvem van kihámozni a problémáját,
 
-#define NUM_ITEMS 3
+#define NUM_ITEMS 2
 
 extern config_t cfg;
 
 typedef struct {
     const char *label;
 
-    void (*action)(void);
+    void (*action)();
 } menu_item_t;
 
-void do_start(void);
-void do_set_fps(void);
-void do_quit(void);
+void do_start();
+void do_quit();
 
 menu_item_t items[] = {
-    {"Start", do_start},
-    {"Fps limit", do_set_fps},
-    {"Exit", do_quit},
+    {.label = "Play", .action = do_start},
+    {.label = "Exit", .action = do_quit},
 };
 size_t selected = 0;
 
@@ -105,38 +103,6 @@ int menu_select() {
 
 void do_start(void) { ; }
 
-void do_set_fps(void) {
-    bool prev_up = input_is_down(INPUT_UP);
-    bool prev_down = input_is_down(INPUT_DOWN);
-    bool prev_select = input_is_down(INPUT_SHOOT);
-
-    while (renderer_is_running()) {
-        bool up = input_is_down(INPUT_UP);
-        bool down = input_is_down(INPUT_DOWN);
-        bool select = input_is_down(INPUT_SHOOT);
-
-        if (up && !prev_up) {
-            cfg.max_fps++;
-        }
-        if (down && !prev_down) {
-            cfg.max_fps--;
-        }
-        if (select && !prev_select) {
-            break;
-        }
-
-        prev_up = up;
-        prev_down = down;
-        prev_select = select;
-
-        render_menu();
-        render_end_frame();
-    }
-    set_max_fps(cfg.max_fps);
-    // egymásba ágyazott függvény hívások egyáltatlán nem elegánsak,
-    // de én viszont elegánsan leszarom, mert aludni szeretnék lassan
-    menu_select();
-}
 void do_quit(void) {
     exit(EXIT_SUCCESS);
 }
