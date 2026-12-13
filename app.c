@@ -19,14 +19,18 @@
 static world_t CurrentWorld = {0};
 static player_t CurrentPlayer = {0};
 
-const static Vector3 up = {.x = 0, .y = 1, .z = 0};
-
 typedef enum {
     PARAMS,
     WALLS,
     END
 } level_parsing_step_t;
 
+typedef enum {
+    MENU,
+    PLAYING,
+    LOOSE,
+    WIN
+} game_state_t;
 
 static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
     int map_x = (int)origin.x;
@@ -75,10 +79,9 @@ static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
 }
 
 static void update_enemies(const float delta) {
-    const float stop_dist = 0.8f;
-    const float detect_dist = 12.0f;
-
     for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
+        constexpr float detect_dist = 12.0f;
+        constexpr float stop_dist = 0.8f;
         enemy_t* e = &CurrentWorld.enemies[i];
         if (!e->active) continue;
         if (e->health <= 0) {
@@ -123,7 +126,7 @@ static void update_enemies(const float delta) {
     }
 }
 
-static void update_damage_taken(float delta) {
+static void update_damage_taken(const float delta) {
     for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
         enemy_t* e = &CurrentWorld.enemies[i];
         if (!e->active) continue;
@@ -135,7 +138,7 @@ static void update_damage_taken(float delta) {
 
             if (dist < 1.0f && CurrentPlayer.health > 0) {
                 CurrentPlayer.health -= CurrentWorld.enemies[i].damage;
-                e->damage_cooldown = e->damage_cooldown_start;
+                e->damage_cooldown = e->damage_interval;
                 if (CurrentPlayer.health < 0) {
                     CurrentPlayer.health = 0;
                 }
@@ -277,7 +280,7 @@ err_t app_init() {
         .active = true,
         .damage = 5,
         .damage_cooldown = 0,
-        .damage_cooldown_start = 100
+        .damage_interval = 1
     };
     CurrentWorld.enemies[1] = (enemy_t){
         .pos = {4.0f, 11.5f},
@@ -286,7 +289,7 @@ err_t app_init() {
         .active = true,
         .damage = 5,
         .damage_cooldown = 0,
-        .damage_cooldown_start = 100
+        .damage_interval = 1
     };
     CurrentWorld.enemy_count = 2;
 

@@ -6,7 +6,6 @@
 #define BLP_HAZI_RENDER_H
 
 #include "error.h"
-#include <raymath.h>
 #include <stdint.h>
 
 #define NUM_BLOCK_TEXTURES 8
@@ -14,6 +13,7 @@
 #define SHOOT_COOLDOWN 0.7f
 
 //Spórolunk mert drága a RAM
+//kb 2 héttel későbbi én: amúgy meglepően kevés RAM-ot használ. Egy release build a PI-on 3.5Mb körül van.
 typedef enum : uint8_t {
     AIR = 0,
     REDBRICK,
@@ -34,7 +34,7 @@ typedef struct {
     bool active;
     int damage;
     float damage_cooldown;
-    float damage_cooldown_start;
+    float damage_interval;
 } enemy_t;
 
 typedef struct {
@@ -76,17 +76,5 @@ float render_get_frametime();
 void render_begin(uint32_t clearColor);
 
 void render_end_frame();
-
-int render_get_width(void);
-
-int render_get_height(void);
-
-int render_measure_text(const char *text, int font_size);
-
-void render_draw_text(const char *text, int x, int y, int font_size, uint32_t color);
-
-void game_over(bool win);
-
-void set_max_fps(int fps);
 
 #endif //BLP_HAZI_RENDER_H

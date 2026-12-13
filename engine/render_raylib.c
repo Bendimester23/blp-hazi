@@ -264,22 +264,3 @@ static int syslog_to_raylib_loglevel(int level) {
     if (level > 7) return LOG_ALL;
     return map[level];
 }
-
-static Color unpack_rgb(uint32_t c) {
-    return (Color){(c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, 255};
-}
-
-int render_get_width(void) { return GetScreenWidth(); }
-int render_get_height(void) { return GetScreenHeight(); }
-
-int render_measure_text(const char *text, int font_size) {
-    return MeasureText(text, font_size);
-}
-
-void render_draw_text(const char *text, int x, int y, int font_size, uint32_t color) {
-    DrawText(text, x, y, font_size, unpack_rgb(color));
-}
-
-void set_max_fps(int fps) {
-    SetTargetFPS(fps);
-}

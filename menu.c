@@ -19,21 +19,19 @@ extern config_t cfg;
 typedef struct {
     const char *label;
 
-    void (*action)();
 } menu_item_t;
 
-void do_start();
-void do_quit();
 
-menu_item_t items[] = {
-    {.label = "Play", .action = do_start},
-    {.label = "Exit", .action = do_quit},
+static char* items[] = {
+    "Play",
+    "Exit"
 };
-size_t selected = 0;
+static size_t selected = 0;
 
 static Texture bgTexture;
 
-void DrawOutlinedText(const char *text, int posX, int posY, int fontSize, Color color, int outlineSize, Color outlineColor) {
+//Forrás: https://www.reddit.com/r/raylib/comments/12b1pgk/draw_outlined_text/
+static void DrawOutlinedText(const char *text, const int posX, const int posY, const int fontSize, const Color color, const int outlineSize, const Color outlineColor) {
     DrawText(text, posX - outlineSize, posY - outlineSize, fontSize, outlineColor);
     DrawText(text, posX + outlineSize, posY - outlineSize, fontSize, outlineColor);
     DrawText(text, posX - outlineSize, posY + outlineSize, fontSize, outlineColor);
@@ -48,13 +46,13 @@ void render_menu() {
     constexpr int start_y = (GAME_HEIGHT - NUM_ITEMS * spacing) / 2;
 
     DrawTexture(bgTexture, 0, 0, WHITE);
-    DrawOutlinedText("BLP házi", GAME_WIDTH / 2 - render_measure_text("BLP házi", 50) / 2, 60, 50, WHITE, 2, BLACK);
+    DrawOutlinedText("BLP házi", GAME_WIDTH / 2 - MeasureText("BLP házi", 50) / 2, 60, 50, WHITE, 2, BLACK);
 
     for (size_t i = 0; i < NUM_ITEMS; i++) {
         constexpr int font_size = 32;
-        const char *text = items[i].label;
+        const char *text = items[i];
         const Color color = (i == selected) ? YELLOW : RAYWHITE;
-        const int text_w = render_measure_text(text, font_size);
+        const int text_w = MeasureText(text, font_size);
         const int x = (GAME_WIDTH - text_w) / 2;
         const int y = start_y + (int) i * spacing;
 
@@ -63,6 +61,7 @@ void render_menu() {
         }
         DrawOutlinedText(text, x, y, font_size, color, 2, BLACK);
     }
+
 }
 
 int menu_select() {
@@ -104,18 +103,10 @@ int menu_select() {
     return -1;
 }
 
-void do_start(void) { ; }
-
-void do_quit(void) {
-    exit(EXIT_SUCCESS);
-}
-
-int show_menu(void) {
+int show_menu() {
     bgTexture = LoadTexture("./assets/menu_bg0.png");
-    int choice = menu_select();
-    if (choice >= 0 && items[choice].action != NULL) {
-        items[choice].action();
-    }
+    const int choice = menu_select();
+
     UnloadTexture(bgTexture);
     return choice;
 }
