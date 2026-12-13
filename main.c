@@ -62,7 +62,7 @@ int main(const int argc, char **argv) {
     err = input_init();
     CHECK_ERROR_FATAL(err, "Failed to init input")
 
-    err = init_menu();
+    err = menu_init();
     CHECK_ERROR_FATAL(err, "Failed to init menu")
 
     while (renderer_is_running() && running) {
@@ -71,7 +71,7 @@ int main(const int argc, char **argv) {
         input_end_frame(); //Kitörli a lenyomott gombokat hogy lehessen tudni mi az amit éppen most nyomtak le
     }
 
-    cleanup_menu();
+    menu_cleanup();
     render_cleanup();
     app_cleanup();
     closelog();

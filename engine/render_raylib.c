@@ -183,7 +183,7 @@ void render_hud(const world_t *wrld, const player_t *plyr, const int fps) {
     static char buf[32];
 
     const Vector2 weapon_pos = {
-        .x = 410,
+        .x = 398,
         .y = 200
     };
 

@@ -26,13 +26,6 @@ typedef enum {
     END
 } level_parsing_step_t;
 
-typedef enum {
-    MENU,
-    PLAYING,
-    LOOSE,
-    WIN
-} game_state_t;
-
 static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
     int map_x = (int)origin.x;
     int map_y = (int)origin.y;
@@ -270,7 +263,7 @@ static void load_level() {
     fclose(f);
 }
 
-game_state_t gGameState = MENU;
+game_state_t gGameState = GS_MENU;
 
 err_t app_init() {
     CurrentWorld.walls = nullptr;
@@ -418,17 +411,19 @@ void app_update(const float delta) {
     }
 
     switch (gGameState) {
-        case MENU:
+        case GS_MENU:
             render_begin(0x000000);
-            render_menu();
+            menu_render();
+            const game_state_t new_state = menu_get_option();
+            if (new_state != GS_NONE) gGameState = new_state;
             render_end_frame();
             break;
-        case PLAYING:
+        case GS_PLAYING:
             playing_update(delta, fps);
             break;
-        case LOOSE:
+        case GS_LOOSE:
             break;
-        case WIN:
+        case GS_WIN:
             break;
         default:
             //WTF??

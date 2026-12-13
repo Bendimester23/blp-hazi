@@ -4,13 +4,23 @@
 
 #ifndef BLP_HAZI_MENU_H
 #define BLP_HAZI_MENU_H
+#include "engine/error.h"
 
-void show_menu();
+typedef enum {
+    GS_MENU,
+    GS_PLAYING,
+    GS_LOOSE,
+    GS_WIN,
+    GS_EXIT,
+    GS_NONE
+} game_state_t;
 
-err_t init_menu();
+err_t menu_init();
 
-void cleanup_menu();
+void menu_cleanup();
 
-void render_menu();
+void menu_render();
+
+game_state_t menu_get_option();
 
 #endif //BLP_HAZI_MENU_H
