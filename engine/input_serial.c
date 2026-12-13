@@ -12,6 +12,7 @@
 #include <poll.h>
 #include "../opts.h"
 
+
 static int fd = -1;
 static pthread_t serial_thread;
 static atomic_bool running = false;
@@ -62,13 +63,13 @@ static void* serial_worker(void* arg) {
     };
 
     while (running) {
-        int ret = poll(&pfd, 1, 100);
+        const int ret = poll(&pfd, 1, 100);
         if (ret > 0 && pfd.revents & POLLIN) {
             static uint8_t buf[RX_BUF_SIZE];
             static size_t len = 0;
 
             while (len < RX_BUF_SIZE) {
-                ssize_t n = read(fd, buf + len, sizeof(buf) - len);
+                const ssize_t n = read(fd, buf + len, sizeof(buf) - len);
                 if (n > 0) {
                     len += (size_t) n;
                 } else if (n < 0) {

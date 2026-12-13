@@ -7,6 +7,7 @@
 
 #include "error.h"
 #include <stdint.h>
+#include <raymath.h>
 
 #define NUM_BLOCK_TEXTURES 8
 #define MAX_ENEMIES 16

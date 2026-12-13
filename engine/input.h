@@ -5,7 +5,6 @@
 #ifndef BLP_HAZI_INPUT_H
 #define BLP_HAZI_INPUT_H
 #include "error.h"
-#include "raylib.h"
 #include "stdint.h"
 
 // #define INPUT_MAX_KEYS (4)
@@ -37,20 +36,6 @@ typedef enum: uint8_t {
     HWK_A
 } hw_key_t;
 
-// ezt lehet, hogy semmire nem fogom használni, és csak benne felejtem a kódban
-static struct {
-    KeyboardKey keyboard_key;
-    uint8_t keypad_btn;
-    input_t input;
-} keymap[] = {
-    {.keyboard_key = KEY_A, .keypad_btn = HWK_LEFT, .input = INPUT_LEFT},
-    {.keyboard_key = KEY_D, .keypad_btn = HWK_RIGHT, .input = INPUT_RIGHT},
-    {.keyboard_key = KEY_W, .keypad_btn = HWK_UP, .input = INPUT_UP},
-    {.keyboard_key = KEY_S, .keypad_btn = HWK_DOWN, .input = INPUT_DOWN},
-    {.keyboard_key = KEY_J, .keypad_btn = HWK_A, .input = INPUT_SHOOT},
-    // L random ass billentyű
-    {.keyboard_key = KEY_L, .keypad_btn = HWK_B, .input = INPUT_BACK}
-};
 
 typedef enum: uint8_t {
     KE_UP = 0,

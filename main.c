@@ -43,7 +43,7 @@ int main(const int argc, char **argv) {
     syslog(LOG_INFO, "BLP HF starting.");
     syslog(LOG_INFO, "controller device: %s, fps limit: %d, log level: %u", cfg.device, cfg.max_fps, cfg.loglevel);
 
-    struct sigaction exitInt = {
+    const struct sigaction exitInt = {
         .sa_handler = &inthandler,
     };
 

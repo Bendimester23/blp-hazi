@@ -1,10 +1,10 @@
 //
 // Created by bendi on 2026. 11. 05..
 //
+#include <raymath.h>
 #include "render.h"
 #include <fcntl.h>
 #include <unistd.h>
-#include <raymath.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,10 +33,12 @@ block_t world_get_block_at(const world_t* wrld, const int x, const int y) {
 static struct timespec tv_old = {0};
 
 static char* fb_data = nullptr;
-static int fb_data_size;
-static int fb_pixel_count;
+static uint32_t fb_data_size;
+static uint32_t fb_pixel_count;
 
-static uint32_t* draw_data = nullptr;
+// Kell a menu.c-be
+// ReSharper disable once CppUseInternalLinkage
+uint32_t* draw_data = nullptr;
 
 static uint32_t* block_textures[8];
 static uint32_t* pistol_frames[4];
@@ -121,20 +123,18 @@ static err_t load_textures() {
 err_t init_renderer() {
     fbfd = open("/dev/fb0", O_RDWR);
     if (fbfd < 0) {
-        //TODO ide jobb név kell az errornak
-        return ERR_OTHER;
+        return ERR_FB_OPEN_FAIL;
     }
 
     struct fb_var_screeninfo vinfo;
     if (ioctl (fbfd, FBIOGET_VSCREENINFO, &vinfo) == -1) {
-        //TODO jobb error név
-        return ERR_OTHER;
+        return ERR_FB_IOCTL_FAIL;
     }
 
-    const int fb_width = vinfo.xres;
-    const int fb_height = vinfo.yres;
-    const int fb_bpp = vinfo.bits_per_pixel;
-    const int fb_bytes = fb_bpp / 8;
+    const uint32_t fb_width = vinfo.xres;
+    const uint32_t fb_height = vinfo.yres;
+    const uint32_t fb_bpp = vinfo.bits_per_pixel;
+    const uint32_t fb_bytes = fb_bpp / 8;
 
     printf("Framebuffer: w: %d h: %d bpp: %d bytes: %d\n", fb_width, fb_height, fb_bpp, fb_bytes);
 
@@ -143,7 +143,7 @@ err_t init_renderer() {
     draw_data = malloc(fb_data_size);
     if (draw_data == nullptr) {
         close(fbfd);
-        return ERR_OTHER;
+        return ERR_MALLOC_FAIL;
     }
 
     fb_pixel_count = fb_width * fb_height;
@@ -153,9 +153,10 @@ err_t init_renderer() {
     if (fb_data == nullptr) {
         free(draw_data);
         close(fbfd);
-        return ERR_OTHER;
+        return ERR_MMAP_FAIL;
     }
-    err_t err = load_textures();
+
+    const err_t err = load_textures();
     if (err != ERR_OK) {
         return err;
     }
@@ -193,7 +194,7 @@ void render_world(const world_t* wrld, const player_t* plyr) {
     for (int i = 0; i < (fb_pixel_count >> 1); ++i) {
         draw_data[i] = 0x82828282;
     }
-    for (int i = (fb_pixel_count >> 1); i < fb_pixel_count; ++i) {
+    for (uint32_t i = (fb_pixel_count >> 1); i < fb_pixel_count; ++i) {
         draw_data[i] = 0x50505050;
     }
 
@@ -225,14 +226,14 @@ void render_world(const world_t* wrld, const player_t* plyr) {
         //calculate step and initial sideDist
         if (rayDirX < 0) {
             stepX = -1;
-            sideDistX = (plyr->pos.x - mapX) * deltaDistX;
+            sideDistX = (plyr->pos.x - (float)mapX) * deltaDistX;
         } else {
             stepX = 1;
             sideDistX = (mapX + 1.0 - plyr->pos.x) * deltaDistX;
         }
         if (rayDirY < 0) {
             stepY = -1;
-            sideDistY = (plyr->pos.y - mapY) * deltaDistY;
+            sideDistY = (plyr->pos.y - (float)mapY) * deltaDistY;
         } else {
             stepY = 1;
             sideDistY = (mapY + 1.0 - plyr->pos.y) * deltaDistY;
@@ -256,7 +257,7 @@ void render_world(const world_t* wrld, const player_t* plyr) {
         if (side == 0) perpWallDist = sideDistX - deltaDistX;
         else perpWallDist = sideDistY - deltaDistY;
 
-        z_buffer[x] = perpWallDist;
+        z_buffer[x] = (float)perpWallDist;
 
         {
             //Calculate height of line to draw on screen
@@ -433,6 +434,7 @@ void render_hud(const world_t* wrld, const player_t* plyr, const int fps) {
 }
 
 void render_cleanup() {
+    memset(fb_data, 0, fb_data_size);
     if (fb_data != nullptr) munmap(fb_data, fb_data_size);
     if (draw_data != nullptr) free(draw_data);
     if (fbfd > 0) close(fbfd);
@@ -445,6 +447,7 @@ float render_get_frametime() {
 void render_begin(uint32_t clearColor) {
     clock_gettime(CLOCK_MONOTONIC, &tv_old);
 
+    // Pazarlás mert sosem látszik ez a háttér
     /*for (int i = 0; i < fb_pixel_count; ++i) {
         ((uint32_t*)draw_data)[i] = clearColor;
     }*/
@@ -456,7 +459,8 @@ void render_end_frame() {
     struct timespec tv = {0};
     clock_gettime(CLOCK_MONOTONIC, &tv);
     frame_time = (float)(tv.tv_sec-tv_old.tv_sec) + ((float)tv.tv_nsec-(float)tv_old.tv_nsec)/(float)10e8;
-    float target_frame_time = 1.0f / (float)cfg.max_fps;
+    if (cfg.max_fps <= 0) return;
+    const float target_frame_time = 1.0f / (float)cfg.max_fps;
     if (target_frame_time - frame_time > 0.001f) {
         usleep((int)((target_frame_time - frame_time) * 1000000.0f));
         clock_gettime(CLOCK_MONOTONIC, &tv);

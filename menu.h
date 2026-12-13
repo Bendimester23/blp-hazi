@@ -21,6 +21,8 @@ void menu_cleanup();
 
 void menu_render();
 
+void menu_render_game_over(bool won);
+
 game_state_t menu_get_option();
 
 #endif //BLP_HAZI_MENU_H

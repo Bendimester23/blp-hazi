@@ -7,11 +7,9 @@
 #include <stdio.h>
 #include <sys/syslog.h>
 
-#include "input.h"
 #include "render.h"
 #include "../opts.h"
 #include "../constants.h"
-#include "../app.h"
 
 static Camera3D playerCam = {0};
 static Texture blockAtlasTexture, barrelTexture, drdoktorTexture;

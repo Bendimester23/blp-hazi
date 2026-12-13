@@ -26,6 +26,9 @@ typedef enum {
     END
 } level_parsing_step_t;
 
+
+static game_state_t gGameState = GS_MENU;
+
 static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
     int map_x = (int)origin.x;
     int map_y = (int)origin.y;
@@ -135,6 +138,7 @@ static void update_damage_taken(const float delta) {
                 e->damage_cooldown = e->damage_interval;
                 if (CurrentPlayer.health < 0) {
                     CurrentPlayer.health = 0;
+                    gGameState = GS_LOOSE;
                 }
             }
         }
@@ -202,7 +206,7 @@ static void load_level() {
             }
             else if (strncmp(pa_name, "w", 1) == 0) {
                 //Én megmondtam
-                long int value = strtol(pa_value, nullptr, 10);
+                const long int value = strtol(pa_value, nullptr, 10);
                 if (value == LONG_MIN || value == LONG_MAX) {
                     if (errno == EINVAL || errno == ERANGE) {
                         CurrentWorld.world_width = 0;
@@ -212,7 +216,7 @@ static void load_level() {
                 else CurrentWorld.world_width = value;
             }
             else if (strncmp(pa_name, "h", 1) == 0) {
-                long int value = strtol(pa_value, nullptr, 10);
+                const long int value = strtol(pa_value, nullptr, 10);
                 if (value == LONG_MIN || value == LONG_MAX) {
                     if (errno == EINVAL || errno == ERANGE) {
                         CurrentWorld.world_height = 0;
@@ -222,7 +226,7 @@ static void load_level() {
                 else CurrentWorld.world_height = value;
             }
             else if (strncmp(pa_name, "px", 2) == 0) {
-                float value = strtof(pa_value, nullptr);
+                const float value = strtof(pa_value, nullptr);
                 if (value == HUGE_VAL || value == HUGE_VALF || value == HUGE_VALL) {
                     if (errno == ERANGE) {
                         CurrentPlayer.pos.x = 0;
@@ -232,7 +236,7 @@ static void load_level() {
                 else CurrentPlayer.pos.x = value;
             }
             else if (strncmp(pa_name, "py", 2) == 0) {
-                float value = strtof(pa_value, nullptr);
+                const float value = strtof(pa_value, nullptr);
                 if (value == HUGE_VAL || value == HUGE_VALF || value == HUGE_VALL) {
                     if (errno == ERANGE) {
                         CurrentPlayer.pos.y = 0;
@@ -263,7 +267,6 @@ static void load_level() {
     fclose(f);
 }
 
-game_state_t gGameState = GS_MENU;
 
 err_t app_init() {
     CurrentWorld.walls = nullptr;
@@ -355,6 +358,7 @@ static void update_shooting(const float delta) {
             // todo: hitboxok finomhangolása (lehetne enemy_t-nek hitbox változója)
             if (fabsf(bullet_enemy_dist) < 0.2f && angle > 0 && enemy_distance < wall_distance) {
                 // random szám egyelőre
+                // az a 4 lenne
                 e->health -= 20;
                 syslog(LOG_DEBUG, "bullet hit enemy %ld", i);
                 break; // ha valamelyiket eltaláltuk, akkor a másikat biztos hogy nem
@@ -372,7 +376,7 @@ static bool collision_point_circle(const Vector2 p, const Vector2 c, const float
 #endif
 }
 
-void playing_update(const float delta, const int fps) {
+static void playing_update(const float delta, const int fps) {
     update_movement(delta);
     update_enemies(delta);
     update_damage_taken(delta);
@@ -395,6 +399,8 @@ void playing_update(const float delta, const int fps) {
             break;
         }
     }
+    if (all_enemies_dead) gGameState = GS_WIN;
+    if (CurrentPlayer.health <= 0) gGameState = GS_LOOSE;
 }
 
 extern bool running;
@@ -422,8 +428,16 @@ void app_update(const float delta) {
             playing_update(delta, fps);
             break;
         case GS_LOOSE:
+            if (input_is_pressed(INPUT_SHOOT)) gGameState = GS_EXIT;
+            render_begin(0x000000);
+            menu_render_game_over(false);
+            render_end_frame();
             break;
         case GS_WIN:
+            if (input_is_pressed(INPUT_SHOOT)) gGameState = GS_EXIT;
+            render_begin(0x000000);
+            menu_render_game_over(true);
+            render_end_frame();
             break;
         default:
             //WTF??

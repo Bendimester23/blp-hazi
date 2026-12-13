@@ -3,10 +3,8 @@ project(blp_hazi C)
 
 set(CMAKE_C_STANDARD 23)
 
-add_executable(blp_hazi main.c app.c engine/input.h
-        opts.c
-        opts.h
-        menu.c)
+add_executable(blp_hazi main.c app.c menu.c
+        opts.c)
 
 # Library containing all rendering functions
 add_library(render_backend STATIC)
