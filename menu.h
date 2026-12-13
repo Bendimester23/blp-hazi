@@ -7,4 +7,10 @@
 
 void show_menu();
 
+err_t init_menu();
+
+void cleanup_menu();
+
+void render_menu();
+
 #endif //BLP_HAZI_MENU_H

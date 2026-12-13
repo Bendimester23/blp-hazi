@@ -13,6 +13,7 @@
 #include <string.h>
 #include <sys/syslog.h>
 
+#include "menu.h"
 #include "engine/render.h"
 #include "engine/input.h"
 
@@ -269,12 +270,14 @@ static void load_level() {
     fclose(f);
 }
 
+game_state_t gGameState = MENU;
+
 err_t app_init() {
     CurrentWorld.walls = nullptr;
-    CurrentWorld.barrel_pos = (Vector2) {10.0f, 10.0f};
+    CurrentWorld.barrel_pos = (Vector2) {.x = 10.0f, .y = 10.0f};
 
     CurrentWorld.enemies[0] = (enemy_t){
-        .pos = {3.75f, 11.5f},
+        .pos = {.x = 3.75f, .y = 11.5f},
         .speed = 1.8f,
         .health = 100,
         .active = true,
@@ -283,7 +286,7 @@ err_t app_init() {
         .damage_interval = 1
     };
     CurrentWorld.enemies[1] = (enemy_t){
-        .pos = {4.0f, 11.5f},
+        .pos = {.x = 4.0f, .y = 11.5f},
         .speed = 1.8f,
         .health = 100,
         .active = true,
@@ -376,17 +379,7 @@ static bool collision_point_circle(const Vector2 p, const Vector2 c, const float
 #endif
 }
 
-void app_update(const float delta) {
-    static int fps = 0;
-    accu_delta += delta;
-    frames++;
-    if (accu_delta > 1) {
-        printf("FPS: %d\n", frames);
-        fps = frames;
-        accu_delta = 0;
-        frames = 0;
-    }
-
+void playing_update(const float delta, const int fps) {
     update_movement(delta);
     update_enemies(delta);
     update_damage_taken(delta);
@@ -409,6 +402,40 @@ void app_update(const float delta) {
             break;
         }
     }
+}
+
+extern bool running;
+
+void app_update(const float delta) {
+    static int fps = 0;
+    accu_delta += delta;
+    frames++;
+    if (accu_delta > 1) {
+        printf("FPS: %d\n", frames);
+        fps = frames;
+        accu_delta = 0;
+        frames = 0;
+    }
+
+    switch (gGameState) {
+        case MENU:
+            render_begin(0x000000);
+            render_menu();
+            render_end_frame();
+            break;
+        case PLAYING:
+            playing_update(delta, fps);
+            break;
+        case LOOSE:
+            break;
+        case WIN:
+            break;
+        default:
+            //WTF??
+            running = false;
+            break;
+    }
+
 }
 
 void app_cleanup() {

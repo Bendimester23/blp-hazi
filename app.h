@@ -6,8 +6,6 @@
 #define BLP_HAZI_APP_H
 #include "engine/error.h"
 
-
-
 err_t app_init();
 
 void app_update(float delta);

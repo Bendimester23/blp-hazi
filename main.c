@@ -8,8 +8,8 @@
 #include "app.h"
 #include "engine/render.h"
 #include "constants.h"
-#include "engine/input.h"
 #include "menu.h"
+#include "engine/input.h"
 
 #ifdef PLATFORM_PI
 #define RAYMATH_IMPLEMENTATION
@@ -24,7 +24,8 @@ config_t cfg = {
     .loglevel = LOG_DEBUG
 };
 
-static bool running = true;
+// ReSharper disable once CppUseInternalLinkage
+bool running = true;
 
 static void inthandler(int) {
     running = false;
@@ -55,13 +56,14 @@ int main(const int argc, char **argv) {
     err = init_renderer();
     CHECK_ERROR_FATAL(err, "Failed to init renderer")
 
-    show_menu();
-
     err = app_init();
     CHECK_ERROR_FATAL(err, "Failed to init app")
 
     err = input_init();
     CHECK_ERROR_FATAL(err, "Failed to init input")
+
+    err = init_menu();
+    CHECK_ERROR_FATAL(err, "Failed to init menu")
 
     while (renderer_is_running() && running) {
         input_begin_frame(); //Szinkronizáció miatt kell(hosszú elmagyarázni)
@@ -69,6 +71,7 @@ int main(const int argc, char **argv) {
         input_end_frame(); //Kitörli a lenyomott gombokat hogy lehessen tudni mi az amit éppen most nyomtak le
     }
 
+    cleanup_menu();
     render_cleanup();
     app_cleanup();
     closelog();
