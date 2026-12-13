@@ -2,6 +2,7 @@
 #include <raylib.h>
 #include <stdlib.h>
 #include <syslog.h>
+#include <signal.h>
 
 #include "opts.h"
 #include "app.h"
@@ -18,10 +19,17 @@
 
 // ReSharper disable once CppUseInternalLinkage
 config_t cfg = {
-    .device = "/dev/ttyACM0",
+    .device = "/dev/ttyAMA0",
     .max_fps = 60,
     .loglevel = LOG_DEBUG
 };
+
+static bool running = true;
+
+static void inthandler(int) {
+    running = false;
+    puts("Exiting");
+}
 
 int main(const int argc, char **argv) {
     //A 4 ugye egy random szám
@@ -34,8 +42,15 @@ int main(const int argc, char **argv) {
     syslog(LOG_INFO, "BLP HF starting.");
     syslog(LOG_INFO, "controller device: %s, fps limit: %d, log level: %u", cfg.device, cfg.max_fps, cfg.loglevel);
 
-    err = input_init();
-    CHECK_ERROR_FATAL(err, "Failed to init input")
+    struct sigaction exitInt = {
+        .sa_handler = &inthandler,
+    };
+
+    if (sigaction(SIGINT, &exitInt, nullptr) == -1) {
+        perror("Setting SIGINT handler");
+        syslog(LOG_ERROR, "Failed to set SIGINT handler");
+        exit(EXIT_FAILURE);
+    }
 
     err = init_renderer();
     CHECK_ERROR_FATAL(err, "Failed to init renderer")
@@ -45,8 +60,12 @@ int main(const int argc, char **argv) {
     err = app_init();
     CHECK_ERROR_FATAL(err, "Failed to init app")
 
-    while (renderer_is_running()) {
+    err = input_init();
+    CHECK_ERROR_FATAL(err, "Failed to init input")
+
+    while (renderer_is_running() && running) {
         app_update(render_get_frametime());
+        input_end_frame(); //Kitörli a lenyomott gombokat hogy lehessen tudni mi az amit éppen most nyomtak le
     }
 
     render_cleanup();
