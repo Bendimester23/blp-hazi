@@ -64,9 +64,19 @@ err_t input_init();
 
 err_t input_close();
 
+///Input is held down
+///
+/// @param input input to check
+/// @return true if the specified input is held down
 bool input_is_down(input_t input);
 
+/// Input pressed down right in this frame
+///
+/// @param input input to check
+/// @return true if the specified input has just been pressed
 bool input_is_pressed(input_t input);
+
+void input_begin_frame();
 
 void input_end_frame();
 

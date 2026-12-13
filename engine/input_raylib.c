@@ -28,6 +28,10 @@ bool input_is_pressed(const input_t input) {
     return false;
 }
 
+void input_begin_frame() {
+    //Üres
+}
+
 void input_end_frame() {
     //Nem kell semmi
 }

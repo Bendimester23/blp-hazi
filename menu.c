@@ -67,34 +67,16 @@ void render_menu() {
 int menu_select() {
     if (NUM_ITEMS == 0) return -1;
 
-    bool prev_up = input_is_down(INPUT_UP);
-    bool prev_down = input_is_down(INPUT_DOWN);
-    bool prev_select = input_is_down(INPUT_SHOOT);
-    bool prev_back = input_is_down(INPUT_BACK);
-
     while (renderer_is_running()) {
-        bool up = input_is_down(INPUT_UP);
-        bool down = input_is_down(INPUT_DOWN);
-        bool select = input_is_down(INPUT_SHOOT);
-        bool back = input_is_down(INPUT_BACK);
-
-        if (up && !prev_up) {
+        if (input_is_pressed(INPUT_UP)) {
             selected = (selected == 0) ? NUM_ITEMS - 1 : selected - 1;
         }
-        if (down && !prev_down) {
+        if (input_is_pressed(INPUT_DOWN)) {
             selected = (selected + 1) % NUM_ITEMS;
         }
-        if (select && !prev_select) {
+        if (input_is_pressed(INPUT_SHOOT)) {
             return (int) selected;
         }
-        if (back && !prev_back) {
-            return -1;
-        }
-
-        prev_up = up;
-        prev_down = down;
-        prev_select = select;
-        prev_back = back;
 
         render_menu();
         render_end_frame();

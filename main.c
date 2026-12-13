@@ -64,6 +64,7 @@ int main(const int argc, char **argv) {
     CHECK_ERROR_FATAL(err, "Failed to init input")
 
     while (renderer_is_running() && running) {
+        input_begin_frame(); //Szinkronizáció miatt kell(hosszú elmagyarázni)
         app_update(render_get_frametime());
         input_end_frame(); //Kitörli a lenyomott gombokat hogy lehessen tudni mi az amit éppen most nyomtak le
     }

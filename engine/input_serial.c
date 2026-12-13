@@ -17,7 +17,7 @@ static pthread_t serial_thread;
 static atomic_bool running = false;
 static atomic_uint keymask = 0;
 static atomic_uint pressmask = 0;
-
+static atomic_uint temp_pressmask = 0;
 
 //Align to 1 byte(no padding)
 #pragma pack(push, 1)
@@ -96,7 +96,7 @@ static void* serial_worker(void* arg) {
                     switch (pck.key_event.type) {
                     case KE_DOWN: {
                         keymask |= (1u << pck.key_event.key);
-                        pressmask |= (1u << pck.key_event.key);
+                        temp_pressmask |= (1u << pck.key_event.key);
                         break;
                     }
                     case KE_UP: {
@@ -163,6 +163,11 @@ bool input_is_down(const input_t input) {
 
 bool input_is_pressed(const input_t input) {
     return (pressmask & (1u << input)) != 0;
+}
+
+void input_begin_frame() {
+    pressmask = temp_pressmask;
+    temp_pressmask = 0;
 }
 
 void input_end_frame() {

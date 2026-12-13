@@ -341,7 +341,7 @@ static void update_shooting(const float delta) {
         }
     }
     //az is pressed nem igazán akar működni
-    if (input_is_down(INPUT_SHOOT) && CurrentPlayer.shoot_cooldown <= 0.0f && CurrentPlayer.ammo > 0) {
+    if (input_is_pressed(INPUT_SHOOT) && CurrentPlayer.shoot_cooldown <= 0.0f && CurrentPlayer.ammo > 0) {
         syslog(LOG_DEBUG, "shooting bullet");
         CurrentPlayer.ammo--;
         CurrentPlayer.shoot_cooldown = SHOOT_COOLDOWN;
