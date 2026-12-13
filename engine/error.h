@@ -7,7 +7,8 @@
 
 typedef enum {
     ERR_OK = 0,
-    ERR_NOT_FOUND = 1,
+    ERR_NOT_FOUND,
+    ERR_IMG_LOAD_FAIL,
     ERR_OTHER,
 } err_t;
 
@@ -17,6 +18,8 @@ static char* err_to_string(const err_t err) {
             return "ERR_OK";
         case ERR_NOT_FOUND:
             return "ERR_NOT_FOUND";
+        case ERR_IMG_LOAD_FAIL:
+            return "ERR_IMG_LOAD_FAIL";
         case ERR_OTHER:
             return "ERR_OTHER";
     }

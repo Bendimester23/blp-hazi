@@ -10,6 +10,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <poll.h>
+#include "../opts.h"
 
 static int fd = -1;
 static pthread_t serial_thread;
@@ -114,9 +115,11 @@ static void* serial_worker(void* arg) {
     return NULL;
 }
 
+extern config_t cfg;
+
 err_t input_init() {
     // majd lehet, kéne egy serial_init függvény az olvashatóság kedvéért
-    fd = open(PORT_NAME, O_RDWR | O_NOCTTY | O_NONBLOCK);
+    fd = open(cfg.device, O_RDWR | O_NOCTTY | O_NONBLOCK);
     if (fd == -1) {
         perror("open");
         return ERR_OTHER;
