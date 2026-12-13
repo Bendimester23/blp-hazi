@@ -48,8 +48,8 @@ typedef struct {
 } world_t;
 
 typedef struct {
-    Vector3 pos;
-    Vector3 forward;
+    Vector2 pos;
+    Vector2 forward;
     int ammo;
     int health;
     float shoot_cooldown;
@@ -76,5 +76,17 @@ float render_get_frametime();
 void render_begin(uint32_t clearColor);
 
 void render_end_frame();
+
+int render_get_width(void);
+
+int render_get_height(void);
+
+int render_measure_text(const char *text, int font_size);
+
+void render_draw_text(const char *text, int x, int y, int font_size, uint32_t color);
+
+void game_over(bool win);
+
+void set_max_fps(int fps);
 
 #endif //BLP_HAZI_RENDER_H

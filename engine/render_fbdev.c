@@ -466,4 +466,3 @@ void render_end_frame() {
         frame_time = (float)(tv.tv_sec-tv_old.tv_sec) + ((float)tv.tv_nsec-(float)tv_old.tv_nsec)/(float)10e8;
     }
 }
-

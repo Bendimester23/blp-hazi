@@ -75,7 +75,6 @@ static float get_wall_distance(const Vector2 origin, const Vector2 dir) {
 }
 
 static void update_enemies(const float delta) {
-    const Vector2 player_pos = {.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z};
     const float stop_dist = 0.8f;
     const float detect_dist = 12.0f;
 
@@ -85,7 +84,7 @@ static void update_enemies(const float delta) {
         if (e->health <= 0) {
             e->active = false;
         }
-        const Vector2 to_player = Vector2Subtract(player_pos, e->pos);
+        const Vector2 to_player = Vector2Subtract(CurrentPlayer.pos, e->pos);
         const float dist = Vector2Length(to_player);
 
         // Ha útban van a fal, akkor nem lát
@@ -124,24 +123,21 @@ static void update_enemies(const float delta) {
     }
 }
 
-static void update_damage_taken() {
+static void update_damage_taken(float delta) {
     for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
         enemy_t* e = &CurrentWorld.enemies[i];
         if (!e->active) continue;
         if (e->damage_cooldown > 0) {
-            e->damage_cooldown--;
+            e->damage_cooldown -= delta;
         }
         else {
-            const Vector2 player_pos = {CurrentPlayer.pos.x, CurrentPlayer.pos.z};
-            const float dist = Vector2Length(Vector2Subtract(player_pos, CurrentWorld.enemies[i].pos));
+            const float dist = Vector2Length(Vector2Subtract(CurrentPlayer.pos, CurrentWorld.enemies[i].pos));
+
             if (dist < 1.0f && CurrentPlayer.health > 0) {
                 CurrentPlayer.health -= CurrentWorld.enemies[i].damage;
                 e->damage_cooldown = e->damage_cooldown_start;
                 if (CurrentPlayer.health < 0) {
                     CurrentPlayer.health = 0;
-                }
-                if (CurrentPlayer.health % 10 == 0) {
-                    syslog(LOG_DEBUG, "health: %d", CurrentPlayer.health);
                 }
             }
         }
@@ -242,11 +238,11 @@ static void load_level() {
                 float value = strtof(pa_value, nullptr);
                 if (value == HUGE_VAL || value == HUGE_VALF || value == HUGE_VALL) {
                     if (errno == ERANGE) {
-                        CurrentPlayer.pos.z = 0;
+                        CurrentPlayer.pos.y = 0;
                         syslog(LOG_ERROR, "Invalid world width");
                     }
                 }
-                else CurrentPlayer.pos.z = value;
+                else CurrentPlayer.pos.y = value;
             }
         }
         if (p_step == WALLS) {
@@ -294,8 +290,8 @@ err_t app_init() {
     };
     CurrentWorld.enemy_count = 2;
 
-    CurrentPlayer.pos = (Vector3){.x = 2, .y = 0.5f, .z = 8};
-    CurrentPlayer.forward = (Vector3){.x = 1, .y = 0, .z = 0};
+    CurrentPlayer.pos = (Vector2){.x = 2, .y = 8};
+    CurrentPlayer.forward = (Vector2){.x = 1, .y = 0};
     CurrentPlayer.ammo = 10;
     CurrentPlayer.health = 100;
     CurrentPlayer.shoot_cooldown = 0;
@@ -308,32 +304,28 @@ static int frames = 0;
 
 static void update_movement(const float delta) {
     if (input_is_down(INPUT_UP)) {
-        const Vector3 newPos = Vector3Add(CurrentPlayer.pos, Vector3Scale(CurrentPlayer.forward, delta * 4));
-        //Ez egy kicsit javít rajta gépen, de a másik fajta megjelenítessel a PI-on nincs rá szükség
-        // const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, delta*4 + 0.2f));
-        // TODO: itt is ellenőrizhetnénk hogy ha megmozdulunk nem e leszünk túl közel valamelyik enemyhez, mert akkor nem kéne engedni a mozgást
-        if (world_get_block_at(&CurrentWorld, (int)newPos.x, (int)CurrentPlayer.pos.z) == AIR)
+        const Vector2 newPos = Vector2Add(CurrentPlayer.pos, Vector2Scale(CurrentPlayer.forward, delta * 4));
+        if (world_get_block_at(&CurrentWorld, (int)newPos.x, (int)CurrentPlayer.pos.y) == AIR)
             CurrentPlayer.pos.x =
                 newPos.x;
-        if (world_get_block_at(&CurrentWorld, (int)CurrentPlayer.pos.x, (int)newPos.z) == AIR)
-            CurrentPlayer.pos.z =
-                newPos.z;
+        if (world_get_block_at(&CurrentWorld, (int)CurrentPlayer.pos.x, (int)newPos.y) == AIR)
+            CurrentPlayer.pos.y =
+                newPos.y;
     }
     if (input_is_down(INPUT_DOWN)) {
-        const Vector3 newPos = Vector3Add(CurrentPlayer.pos, Vector3Scale(CurrentPlayer.forward, -delta * 4));
-        // const Vector3 checkPos = Vector3Add(pos, Vector3Scale(fwd, -delta*4 - 0.2f));
-        if (world_get_block_at(&CurrentWorld, (int)newPos.x, (int)CurrentPlayer.pos.z) == AIR)
+        const Vector2 newPos = Vector2Add(CurrentPlayer.pos, Vector2Scale(CurrentPlayer.forward, -delta * 4));
+        if (world_get_block_at(&CurrentWorld, (int)newPos.x, (int)CurrentPlayer.pos.y) == AIR)
             CurrentPlayer.pos.x =
                 newPos.x;
-        if (world_get_block_at(&CurrentWorld, (int)CurrentPlayer.pos.x, (int)newPos.z) == AIR)
-            CurrentPlayer.pos.z =
-                newPos.z;
+        if (world_get_block_at(&CurrentWorld, (int)CurrentPlayer.pos.x, (int)newPos.y) == AIR)
+            CurrentPlayer.pos.y =
+                newPos.y;
     }
     if (input_is_down(INPUT_LEFT)) {
-        CurrentPlayer.forward = Vector3RotateByAxisAngle(CurrentPlayer.forward, up, delta * 2.0f);
+        CurrentPlayer.forward = Vector2Rotate(CurrentPlayer.forward, -delta * 2.0f);
     }
     if (input_is_down(INPUT_RIGHT)) {
-        CurrentPlayer.forward = Vector3RotateByAxisAngle(CurrentPlayer.forward, up, -delta * 2.0f);
+        CurrentPlayer.forward = Vector2Rotate(CurrentPlayer.forward, delta * 2.0f);
     }
 }
 
@@ -351,15 +343,14 @@ static void update_shooting(const float delta) {
         CurrentPlayer.ammo--;
         CurrentPlayer.shoot_cooldown = SHOOT_COOLDOWN;
         syslog(LOG_DEBUG, "ammo remaining: %d", CurrentPlayer.ammo);
-        const Vector2 player_pos = {.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z};
-        const Vector2 player_forward = {.x = CurrentPlayer.forward.x, .y = CurrentPlayer.forward.z};
-        float const wall_distance = get_wall_distance(player_pos, Vector2Normalize(player_forward));
+
+        float const wall_distance = get_wall_distance(CurrentPlayer.pos, Vector2Normalize(CurrentPlayer.forward));
+
         for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
             enemy_t* e = &CurrentWorld.enemies[i];
-            const float enemy_distance = Vector2Length(Vector2Subtract(e->pos, player_pos));
-            const Vector2 player_to_enemy = Vector2Normalize(Vector2Subtract(e->pos, player_pos));
-            const Vector2 bullet_direction = Vector2Normalize(player_forward);
-            const float angle = acosf(Vector2DotProduct(player_to_enemy, bullet_direction));
+            const float enemy_distance = Vector2Length(Vector2Subtract(e->pos, CurrentPlayer.pos));
+            const Vector2 player_to_enemy = Vector2Normalize(Vector2Subtract(e->pos, CurrentPlayer.pos));
+            const float angle = Vector2Angle(player_to_enemy, CurrentPlayer.forward);
             // ilyen messze halad el a golyó az ellenféltől
             const float bullet_enemy_dist = sinf(angle) * enemy_distance;
             // todo: hitboxok finomhangolása (lehetne enemy_t-nek hitbox változója)
@@ -369,9 +360,7 @@ static void update_shooting(const float delta) {
                 syslog(LOG_DEBUG, "bullet hit enemy %ld", i);
                 break; // ha valamelyiket eltaláltuk, akkor a másikat biztos hogy nem
             }
-            else {
-                syslog(LOG_DEBUG, "bullet missed enemy %ld", i);
-            }
+            syslog(LOG_DEBUG, "bullet missed enemy %ld", i);
         }
     }
 }
@@ -397,11 +386,10 @@ void app_update(const float delta) {
 
     update_movement(delta);
     update_enemies(delta);
-    update_damage_taken();
+    update_damage_taken(delta);
     update_shooting(delta);
 
-    if (collision_point_circle((Vector2){.x = CurrentPlayer.pos.x, .y = CurrentPlayer.pos.z},
-                                  CurrentWorld.barrel_pos, 0.5f)) {
+    if (collision_point_circle(CurrentPlayer.pos, CurrentWorld.barrel_pos, 0.5f)) {
         CurrentWorld.barrel_pos = (Vector2){.x = -5000, .y = -5000}; //Eltűntetés
         CurrentPlayer.ammo += 10;
     }
@@ -410,6 +398,21 @@ void app_update(const float delta) {
     render_world(&CurrentWorld, &CurrentPlayer);
     render_hud(&CurrentWorld, &CurrentPlayer, fps);
     render_end_frame();
+
+    bool all_enemies_dead = true;
+    for (size_t i = 0; i < CurrentWorld.enemy_count; i++) {
+        if (CurrentWorld.enemies[i].active == true) {
+            all_enemies_dead = false;
+            break;
+        }
+    }
+
+    if (CurrentPlayer.health <= 0) {
+        game_over(false);
+    } else if (all_enemies_dead) {
+        game_over(true);
+    }
+
 }
 
 void app_cleanup() {

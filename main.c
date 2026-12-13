@@ -9,6 +9,7 @@
 #include "engine/render.h"
 #include "constants.h"
 #include "engine/input.h"
+#include "menu.h"
 
 #ifdef PLATFORM_PI
 #define RAYMATH_IMPLEMENTATION
@@ -53,6 +54,8 @@ int main(const int argc, char **argv) {
 
     err = init_renderer();
     CHECK_ERROR_FATAL(err, "Failed to init renderer")
+
+    show_menu();
 
     err = app_init();
     CHECK_ERROR_FATAL(err, "Failed to init app")
