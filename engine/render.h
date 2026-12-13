@@ -16,14 +16,14 @@
 //kb 2 héttel későbbi én: amúgy meglepően kevés RAM-ot használ. Egy release build a PI-on 3.5Mb körül van.
 typedef enum : uint8_t {
     AIR = 0,
-    REDBRICK,
-    WOOD,
-    PURPLE_STONE,
-    MOSSY,
-    GREY_STONE,
     EAGLE,
-    COLOR_STONE,
+    REDBRICK,
+    PURPLE_STONE,
+    GREY_STONE,
     BLUE_STONE,
+    MOSSY,
+    WOOD,
+    COLOR_STONE,
     UNKNOWN
 } block_t;
 
