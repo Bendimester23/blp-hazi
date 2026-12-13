@@ -41,6 +41,7 @@ static uint32_t* draw_data = nullptr;
 static uint32_t* block_textures[8];
 static uint32_t* pistol_frames[4];
 static uint32_t* barrel_texture;
+static uint32_t* enemy_texture;
 
 static char* block_texture_paths[8] = {
     "./assets/redbrick.png",
@@ -100,6 +101,20 @@ static err_t load_textures() {
         stbi_image_free(img);
     }
 
+    {
+        int x, y, ch;
+        uint8_t* img = stbi_load("./assets/drdoktor.png", &x, &y, &ch, 4);
+        if (img == nullptr) return ERR_IMG_LOAD_FAIL;
+        syslog(LOG_DEBUG, "Loaded image: w: %d h: %d ch: %d\n", x, y, ch);
+        enemy_texture = malloc(x*y*sizeof(uint32_t));
+        if (enemy_texture != nullptr) {
+            for (int j = 0; j < x*y; ++j) {
+                enemy_texture[j] = (img[j*ch+3] << 24) | (img[j*ch+1] << 8) | (img[j*ch+0] << 16) | (img[j*ch+2] << 0);
+            }
+        }
+        stbi_image_free(img);
+    }
+
     return ERR_OK;
 }
 
@@ -154,10 +169,28 @@ bool renderer_is_running() {
 
 static float frame_time = 0.0f;
 
+static float z_buffer[GAME_WIDTH] = {0};
+
+typedef struct {
+    Vector2  pos;
+    Vector2  rel_pos;
+    float    dist_sq;
+    uint32_t *tex;
+    int      tex_w, tex_h;
+    float    angular_div;
+} sprite_t;
+
+static int sprite_cmp(const void *a, const void *b) {
+    const float da = ((const sprite_t *)a)->dist_sq;
+    const float db = ((const sprite_t *)b)->dist_sq;
+    return (da < db) - (da > db);
+}
+
 //Az lesz az igazán izgalmas hogy ide teljesen másik algoritmus kell a megjelenítéshez
 void render_world(const world_t* wrld, const player_t* plyr) {
     const auto player_pos = (Vector2) {.x = plyr->pos.x, .y = plyr->pos.z};
     const auto player_forward = (Vector2) {.x = plyr->forward.x, .y = plyr->forward.z};
+    const Vector2 plane = {.x = -player_forward.y, .y = player_forward.x};
 
     for (int i = 0; i < (fb_pixel_count >> 1); ++i) {
         draw_data[i] = 0x82828282;
@@ -166,13 +199,12 @@ void render_world(const world_t* wrld, const player_t* plyr) {
         draw_data[i] = 0x50505050;
     }
 
-    // A falakat kirajzoló algoritmus innen van lopva: https://lodev.org/cgtutor/raycasting.html
-    // a többi kiegészítés saját
+    // A falakat és ellenségeket kirajzoló algoritmus innen van lopva: https://lodev.org/cgtutor/raycasting.html
     for (int x = 0; x < GAME_WIDTH; x++) {
         //calculate ray position and direction
-        const double cameraX = 2 * x / (double) GAME_HEIGHT - 1; //x-coordinate in camera space
-        const double rayDirX = player_forward.x + (-(player_forward.y)) * cameraX;
-        const double rayDirY = player_forward.y + player_forward.x * cameraX;
+        const double cameraX = 2 * x / (double) GAME_WIDTH - 1; //x-coordinate in camera space
+        const double rayDirX = player_forward.x + plane.x * cameraX;
+        const double rayDirY = player_forward.y + plane.y * cameraX;
         //which box of the map we're in
         int mapX = (int) player_pos.x;
         int mapY = (int) player_pos.y;
@@ -226,6 +258,8 @@ void render_world(const world_t* wrld, const player_t* plyr) {
         if (side == 0) perpWallDist = sideDistX - deltaDistX;
         else perpWallDist = sideDistY - deltaDistY;
 
+        z_buffer[x] = perpWallDist;
+
         {
             //Calculate height of line to draw on screen
             const int lineHeight = (int) (GAME_HEIGHT / perpWallDist);
@@ -265,35 +299,72 @@ void render_world(const world_t* wrld, const player_t* plyr) {
                 draw_data[i*640+x] = color;
             }
         }
+    }
 
-        if (wrld->barrel_pos.x < 0) continue;
+    sprite_t sprites[64];
+    int n = 0;
 
-        const Vector2 barrel_dir = Vector2Subtract(wrld->barrel_pos, player_pos);
-        const double barrel_dist = Vector2Length(barrel_dir);
-        const float barrel_angle = acosf(Vector2DotProduct(Vector2Normalize(barrel_dir), Vector2Normalize((Vector2) {.x = (float)rayDirX, .y = (float)rayDirY})));
-        //TODO ezt pontosabban kéne kiszámolni mert biztos hogy nem egyenes arányosság
-        const double barrel_full_width = (PI/2.0f) / barrel_dist;
+    for (int e = 0; e < wrld->enemy_count; e++) {
+        if (!wrld->enemies[e].active) continue;
+        const Vector2 rel = Vector2Subtract(wrld->enemies[e].pos, player_pos);
+        sprites[n++] = (sprite_t){
+            .pos = wrld->enemies[e].pos,
+            .rel_pos = rel,
+            .dist_sq = rel.x*rel.x + rel.y*rel.y,
+            .tex = enemy_texture, .tex_w = 52, .tex_h = 91,
+            .angular_div = 2.0f,
+        };
+    }
+    if (wrld->barrel_pos.x > 0) {
+        const Vector2 rel = Vector2Subtract(wrld->barrel_pos, player_pos);
+        sprites[n++] = (sprite_t){
+            .pos = wrld->barrel_pos,
+            .rel_pos = rel,
+            .dist_sq = rel.x*rel.x + rel.y*rel.y,
+            .tex = barrel_texture, .tex_w = 64, .tex_h = 64,
+            .angular_div = 2.5f,
+        };
+    }
+
+    qsort(sprites, n, sizeof(sprite_t), sprite_cmp);
 
 
-        if (barrel_dist < perpWallDist && fabsf(barrel_angle) < (barrel_full_width / 2.0f)) {
-            const int texX = (int)(((float)(barrel_angle / barrel_full_width) + 0.5f)*64.0f);
-            const int lineHeight = (int) (GAME_HEIGHT / barrel_dist);
+    for (int i = 0; i < n; ++i) {
+        const float tx = sprites[i].rel_pos.x*plane.x + sprites[i].rel_pos.y*plane.y;
+        const float ty = sprites[i].rel_pos.x*player_forward.x + sprites[i].rel_pos.y*player_forward.y;
+        if (ty < 0.1f) continue;
+        const float inv_ty = 1.0f / ty;
 
-            //calculate lowest and highest pixel to fill in current stripe
-            int drawStart = -lineHeight / 2 + GAME_HEIGHT / 2;
-            if (drawStart < 0) drawStart = 0;
-            int drawEnd = lineHeight / 2 + GAME_HEIGHT / 2;
-            if (drawEnd >= GAME_HEIGHT) drawEnd = GAME_HEIGHT - 1;
+        int screen_x = (int)((GAME_WIDTH * 0.5f) * (1.0f + tx * inv_ty));
 
-            const double step = 1.0 * 64 / lineHeight;
-            // Starting texture coordinate
-            double texPos = 0;
+        int sprite_h = (int)fabsf(GAME_HEIGHT * inv_ty);
+        int sprite_w = (int)((float)sprite_h * (float)sprites[i].tex_w / (float)sprites[i].tex_h);
 
-            for (int i = drawStart; i < drawEnd; ++i) {
-                const int texY = ((int) texPos) & (64 - 1);
-                texPos += step;
-                const uint32_t color = barrel_texture[64 * texY + texX];
-                if (color & 0xff000000) draw_data[i*640+x] = color;
+        int x0 = screen_x - sprite_w / 2;
+        int x1 = x0 + sprite_w;
+        int y0 = GAME_HEIGHT / 2 - sprite_h / 2;
+        int y1 = y0 + sprite_h;
+        if (x0 < 0) x0 = 0;
+        if (x1 > GAME_WIDTH)  x1 = GAME_WIDTH;
+        if (y0 < 0) y0 = 0;
+        if (y1 > GAME_HEIGHT) y1 = GAME_HEIGHT;
+
+        for (int x = x0; x < x1; x++) {
+            if (ty >= z_buffer[x]) continue;   // wall in front
+
+            int texX = (x - (screen_x - sprite_w / 2)) * sprites[i].tex_w / sprite_w;
+            if (texX < 0) texX = 0;
+            if (texX >= sprites[i].tex_w) texX = sprites[i].tex_w - 1;
+
+            for (int y = y0; y < y1; y++) {
+                int texY = (y - (GAME_HEIGHT / 2 - sprite_h / 2))
+                         * sprites[i].tex_h / sprite_h;
+                if (texY < 0) texY = 0;
+                if (texY >= sprites[i].tex_h) texY = sprites[i].tex_h - 1;
+
+                uint32_t c = sprites[i].tex[texY * sprites[i].tex_w + texX];
+                if (c & 0xff000000)
+                    draw_data[y * GAME_WIDTH + x] = c;
             }
         }
     }
@@ -332,12 +403,11 @@ void render_hud(const world_t* wrld, const player_t* plyr, const int fps) {
             frame = 0;
     }
 
-    // DrawTextureEx(pistolTexture[frame], weapon_pos, 0.0f, 2.0f, WHITE);
     for (int x = 0; x < 256; ++x) {
         for (int y = 0; y < 256; ++y) {
             const uint32_t source_pixel = pistol_frames[frame][(y >> 1)*128+(x >> 1)]; // 2x-es skálázás
             if (source_pixel) {
-                draw_data[(y+200)*GAME_WIDTH + x + 410] = source_pixel;
+                draw_data[(y+200)*GAME_WIDTH + x + 398] = source_pixel;
             }
         }
     }
