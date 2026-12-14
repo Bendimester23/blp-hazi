@@ -55,12 +55,19 @@ void menu_render() {
     }
 }
 
+static void DrawCenteredOutlinedText(const char* text, const int y, const int fontSize, const Color fillColor, const int outlineSize, const Color outlineColor) {
+    DrawOutlinedText(text, GAME_WIDTH / 2 - MeasureText(text, fontSize) / 2, y, fontSize, fillColor, outlineSize, outlineColor);
+}
+
 void menu_render_game_over(const bool won) {
+    DrawTexture(bgTexture, 0, 0, WHITE);
+    DrawCenteredOutlinedText("Game Over!", 40, 50, WHITE, 2, BLACK);
     if (won) {
-        DrawText("Game Over, You Won!", 5, 5, 20, WHITE);
+        DrawCenteredOutlinedText("You won!", 100, 30, GREEN, 2, BLACK);
     } else {
-        DrawText("Game Over, You Lost!", 5, 5, 20, WHITE);
+        DrawCenteredOutlinedText("You lost!", 100, 30, RED, 2, BLACK);
     }
+    DrawCenteredOutlinedText("Press attack to exit!", 150, 20, WHITE, 2, BLACK);
 }
 
 #else
@@ -69,6 +76,9 @@ void menu_render_game_over(const bool won) {
 static uint32_t* menu_play_texture;
 static uint32_t* menu_exit_texture;
 
+static uint32_t* menu_go_loose_texture;
+static uint32_t* menu_go_win_texture;
+
 extern uint32_t* draw_data;
 
 void menu_render() {
@@ -76,10 +86,24 @@ void menu_render() {
     else memcpy(draw_data, menu_exit_texture, 640*480*sizeof(uint32_t));
 }
 
-void menu_render_game_over(bool won) {
-    if (won) {
+void menu_render_game_over(const bool won) {
+    if (won) memcpy(draw_data, menu_go_win_texture, 640*480*sizeof(uint32_t));
+    else memcpy(draw_data, menu_go_loose_texture, 640*480*sizeof(uint32_t));
+}
 
+static err_t loadImage(const char* path, uint32_t** to) {
+    int x, y, ch;
+    uint8_t* img = stbi_load(path, &x, &y, &ch, 4);
+    if (img == nullptr) return ERR_IMG_LOAD_FAIL;
+    syslog(LOG_DEBUG, "Loaded image: w: %d h: %d ch: %d\n", x, y, ch);
+    *to = malloc(x*y*sizeof(uint32_t));
+    if (*to != nullptr) {
+        for (int j = 0; j < x*y; ++j) {
+            *to[j] = (img[j*ch+3] << 24) | (img[j*ch+1] << 8) | (img[j*ch+0] << 16) | (img[j*ch+2] << 0);
+        }
     }
+    stbi_image_free(img);
+    return ERR_OK;
 }
 
 #endif
@@ -94,7 +118,7 @@ game_state_t menu_get_option() {
     }
 
     if (input_is_pressed(INPUT_SHOOT)) {
-        syslog(LOG_DEBUG, "Main menu option %u selected", selected);
+        syslog(LOG_DEBUG, "Main menu option %d selected", (int)selected);
         return selected == 0 ? GS_PLAYING : GS_EXIT;
     }
     return GS_NONE;
@@ -105,33 +129,16 @@ err_t menu_init() {
     syslog(LOG_DEBUG, "Initializing main menu");
     bgTexture = LoadTexture("./assets/menu_bg0.png");
 #else
-    {
-        int x, y, ch;
-        uint8_t* img = stbi_load("./assets/menu_play.png", &x, &y, &ch, 4);
-        if (img == nullptr) return ERR_IMG_LOAD_FAIL;
-        syslog(LOG_DEBUG, "Loaded image: w: %d h: %d ch: %d\n", x, y, ch);
-        menu_play_texture = malloc(x*y*sizeof(uint32_t));
-        if (menu_play_texture != nullptr) {
-            for (int j = 0; j < x*y; ++j) {
-                menu_play_texture[j] = (img[j*ch+3] << 24) | (img[j*ch+1] << 8) | (img[j*ch+0] << 16) | (img[j*ch+2] << 0);
-            }
-        }
-        stbi_image_free(img);
-    }
 
-{
-    int x, y, ch;
-    uint8_t* img = stbi_load("./assets/menu_exit.png", &x, &y, &ch, 4);
-    if (img == nullptr) return ERR_IMG_LOAD_FAIL;
-    syslog(LOG_DEBUG, "Loaded image: w: %d h: %d ch: %d\n", x, y, ch);
-    menu_exit_texture = malloc(x*y*sizeof(uint32_t));
-    if (menu_exit_texture != nullptr) {
-        for (int j = 0; j < x*y; ++j) {
-            menu_exit_texture[j] = (img[j*ch+3] << 24) | (img[j*ch+1] << 8) | (img[j*ch+0] << 16) | (img[j*ch+2] << 0);
-        }
-    }
-    stbi_image_free(img);
-}
+    err_t err = loadImage("./assets/menu_play.png", &menu_play_texture);
+    if (err != ERR_OK) return err;
+    err = loadImage("./assets/menu_exit.png", &menu_exit_texture);
+    if (err != ERR_OK) return err;
+    err = loadImage("./assets/go_win.png", &menu_go_win_texture);
+    if (err != ERR_OK) return err;
+    err = loadImage("./assets/go_loose.png", &menu_go_loose_texture);
+    if (err != ERR_OK) return err;
+
 #endif
     return ERR_OK;
 }
@@ -142,6 +149,8 @@ void menu_cleanup() {
 #else
     if (menu_play_texture != nullptr) free(menu_play_texture);
     if (menu_exit_texture != nullptr) free(menu_exit_texture);
+    if (menu_go_loose_texture != nullptr) free(menu_go_loose_texture);
+    if (menu_go_win_texture != nullptr) free(menu_go_win_texture);
 #endif
 
 }
