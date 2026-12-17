@@ -270,10 +270,10 @@ static void load_level() {
 
 err_t app_init() {
     CurrentWorld.walls = nullptr;
-    CurrentWorld.barrel_pos = (Vector2) {.x = 10.0f, .y = 10.0f};
+    CurrentWorld.barrel_pos = (Vector2) {.x = 10.5f, .y = 12.5f};
 
     CurrentWorld.enemies[0] = (enemy_t){
-        .pos = {.x = 3.75f, .y = 11.5f},
+        .pos = {.x = 3.5f, .y = 9.5f},
         .speed = 1.8f,
         .health = 100,
         .active = true,
@@ -282,7 +282,7 @@ err_t app_init() {
         .damage_interval = 1
     };
     CurrentWorld.enemies[1] = (enemy_t){
-        .pos = {.x = 4.0f, .y = 11.5f},
+        .pos = {.x = 7.5f, .y = 4.5f},
         .speed = 1.8f,
         .health = 100,
         .active = true,

@@ -99,7 +99,7 @@ static err_t loadImage(const char* path, uint32_t** to) {
     *to = malloc(x*y*sizeof(uint32_t));
     if (*to != nullptr) {
         for (int j = 0; j < x*y; ++j) {
-            *to[j] = (img[j*ch+3] << 24) | (img[j*ch+1] << 8) | (img[j*ch+0] << 16) | (img[j*ch+2] << 0);
+            (*to)[j] = (img[j*ch+3] << 24) | (img[j*ch+1] << 8) | (img[j*ch+0] << 16) | (img[j*ch+2] << 0);
         }
     }
     stbi_image_free(img);
